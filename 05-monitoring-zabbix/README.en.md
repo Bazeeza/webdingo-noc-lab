@@ -17,6 +17,15 @@ Zabbix must be able to:
 - fire **HIGH** alerts when the problem really affects users;
 - send emails and create GLPI tickets through the Python scripts.
 
+> [!NOTE]
+> **Key points**
+>
+> - Two Zabbix nodes (srv-zabbix-1, srv-zabbix-2) in high availability, reached through the 192.168.5.100 address, and three dedicated database servers.
+> - Linux servers are monitored by the Zabbix agent, Cisco devices by SNMP.
+> - Every network metric is in the `Webdingotemplate` template, linked to Routeur 1, Routeur 2 and the switch.
+> - Two alert levels: **WARNING** to warn before the outage, **HIGH** when the problem really affects users.
+> - The triggers were tested by causing the condition, then checked in *Monitoring > Problems*.
+
 ## High-availability architecture
 
 | Role | Machines | System |
@@ -27,6 +36,20 @@ Zabbix must be able to:
 
 Two Zabbix nodes: if the active node goes down, the second one takes over. The data is
 stored on three dedicated database servers.
+
+```mermaid
+flowchart LR
+    subgraph HA["Zabbix HA (access 192.168.5.100)"]
+      Z1["srv-zabbix-1<br/>192.168.5.21"]
+      Z2["srv-zabbix-2<br/>192.168.5.22"]
+      Z1 <-.->|"takes over if the active node fails"| Z2
+    end
+    CISCO["Routeur 1, Routeur 2, switch<br/>Webdingotemplate template"] -->|"SNMP"| HA
+    LNX["Linux servers"] -->|"Zabbix agent"| HA
+    HA --> DB["srv-db1, srv-db2, srv-db3<br/>192.168.5.11 to .13"]
+    HA -->|"WARNING or HIGH alert"| MAIL["Email"]
+    HA -->|"Python scripts"| GLPI["GLPI ticket"]
+```
 
 Linux servers are monitored by the Zabbix agent, Cisco devices by SNMP:
 
