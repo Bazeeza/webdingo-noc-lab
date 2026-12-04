@@ -16,6 +16,14 @@ Cisco HSRP · VLAN · Zabbix HA · Grafana · GLPI · Active Directory · Zimbra
 | Statut | Terminé (version 1.0.0 publiée le 2026-11-22, voir le [journal des modifications](CHANGELOG.md)) |
 | Lire en premier | [1. Réseau Cisco](01-network-cisco/README.md) |
 
+> [!NOTE]
+> **Points clés**
+>
+> - Réseau Cisco redondant : deux routeurs HSRP, chacun avec son propre accès Internet, et deux VLAN (serveurs et utilisateurs).
+> - Supervision Zabbix en haute disponibilité, avec des seuils Warning et High et des tableaux de bord Grafana.
+> - Chaîne d'alerte automatique : Zabbix, script Python, ticket GLPI, courriel via Zimbra.
+> - Environnement de laboratoire uniquement : adresses privées, domaine fictif, aucun secret publié.
+
 Projet intégrateur de fin de DEC en Techniques de l'informatique (réseautique), réalisé en
 équipe de trois. Notre équipe était responsable de tous les systèmes réseau de l'entreprise
 fictive **WebDingo Solutions Inc.** : un réseau Cisco redondant, les services de base
