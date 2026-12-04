@@ -11,6 +11,15 @@ Grafana lit les données de Zabbix et les affiche en tableaux de bord clairs pou
 | Adresse IP | 192.168.5.17/24 |
 | Accès | `http://192.168.5.17:3000` |
 
+> [!NOTE]
+> **Points clés**
+>
+> - `dingo-grafana.webdingo.ca` (192.168.5.17) écoute sur le port 3000.
+> - Installation depuis le dépôt officiel de Grafana, avec sa clé de signature.
+> - Le plugin `alexanderzobnin-zabbix-app` lit les données de Zabbix par son API (`https://192.168.5.100/zabbix/api_jsonrpc.php`).
+> - Grafana s'authentifie avec le jeton API d'un utilisateur Zabbix en lecture seule.
+> - Le mot de passe par défaut du compte `admin` se change dès la première connexion.
+
 ## Installation
 
 Dépôt officiel de Grafana, avec sa clé de signature (la méthode `apt-key` est dépréciée) :
@@ -53,6 +62,17 @@ Puis l'activer dans *Administration > Plugins > Zabbix > Enable*.
 2. Dans Grafana : *Connections > Data sources > Add data source > Zabbix*.
 3. URL : `https://192.168.5.100/zabbix/api_jsonrpc.php`
 4. Authentification : le jeton API, puis **Save & test**.
+
+Chemin des données, de Zabbix jusqu'aux tableaux de bord :
+
+```mermaid
+flowchart LR
+    ZBX["Zabbix<br/>192.168.5.100"] -->|"api_jsonrpc.php + jeton API (lecture seule)"| PLG["Plugin alexanderzobnin-zabbix-app"]
+    PLG --> GRAF["dingo-grafana<br/>192.168.5.17:3000"]
+    GRAF --> D1["Mon tableau de bord : réseau et sécurité"]
+    GRAF --> D2["Vue Direction : état général"]
+    GRAF --> D3["Vue Technique : détail par équipement"]
+```
 
 ## Mon tableau de bord
 
