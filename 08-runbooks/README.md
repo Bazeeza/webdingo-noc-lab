@@ -18,6 +18,31 @@ alertes *High* ; le technicien y note chaque étape, puis le ferme avec la cause
 | CPU ou mémoire du routeur élevés | Warning / High | [7. Routeur surchargé](#7-routeur-surchargé) |
 | Espace disque < 20 % / < 10 % | Warning / High | [8. Disque d'un serveur presque plein](#8-disque-dun-serveur-presque-plein) |
 
+> [!NOTE]
+> **Points clés**
+>
+> - Une fiche par alerte Zabbix, toujours dans le même ordre : ce que ça veut dire, l'impact, vérifier, agir, escalader.
+> - Le ticket GLPI est créé automatiquement pour les alertes *High* ; le technicien y note chaque étape.
+> - Un incident se clôture quand l'alerte Zabbix est revenue à *Resolved* et que le ticket donne la cause, les actions faites et la durée de l'impact.
+> - Si la cause peut revenir, une tâche de prévention est créée.
+
+Déroulement d'un incident, de l'alerte à la clôture :
+
+```mermaid
+flowchart TB
+    A["Alerte Zabbix"] --> S{"Sévérité"}
+    S -->|"High"| T["Ticket GLPI créé automatiquement"]
+    S -->|"Warning"| F
+    T --> F["Fiche : ce que ça veut dire, impact"]
+    F --> V["Vérifier"]
+    V --> AG["Agir"]
+    V -.->|"selon la fiche"| ESC["Escalader"]
+    AG -.->|"selon la fiche"| ESC
+    AG --> CL["Clôture : alerte Resolved, cause, actions et durée dans le ticket"]
+    ESC --> CL
+    CL -.->|"si la cause peut revenir"| P["Tâche de prévention"]
+```
+
 ---
 
 ## 1. Lien Internet principal tombé
