@@ -17,6 +17,15 @@ Zabbix doit être capable de :
 - déclencher des alertes **HIGH** quand le problème touche vraiment les utilisateurs ;
 - envoyer des courriels et créer des tickets GLPI par les scripts Python.
 
+> [!NOTE]
+> **Points clés**
+>
+> - Deux nœuds Zabbix (srv-zabbix-1, srv-zabbix-2) en haute disponibilité, joints par l'adresse 192.168.5.100, et trois serveurs de base de données dédiés.
+> - Serveurs Linux supervisés par l'agent Zabbix, équipements Cisco par SNMP.
+> - Toutes les métriques réseau sont dans le template `Webdingotemplate`, lié à Routeur 1, Routeur 2 et au switch.
+> - Deux niveaux d'alerte : **WARNING** pour prévenir avant la panne, **HIGH** quand le problème touche vraiment les utilisateurs.
+> - Les déclencheurs ont été testés en provoquant la condition, puis vérifiés dans *Monitoring > Problems*.
+
 ## Architecture en haute disponibilité
 
 | Rôle | Machines | Système |
@@ -27,6 +36,20 @@ Zabbix doit être capable de :
 
 Deux nœuds Zabbix : si le nœud actif tombe, le second prend le relais. Les données sont
 stockées sur trois serveurs de base de données dédiés.
+
+```mermaid
+flowchart LR
+    subgraph HA["Zabbix HA (accès 192.168.5.100)"]
+      Z1["srv-zabbix-1<br/>192.168.5.21"]
+      Z2["srv-zabbix-2<br/>192.168.5.22"]
+      Z1 <-.->|"relève si le nœud actif tombe"| Z2
+    end
+    CISCO["Routeur 1, Routeur 2, switch<br/>template Webdingotemplate"] -->|"SNMP"| HA
+    LNX["Serveurs Linux"] -->|"agent Zabbix"| HA
+    HA --> DB["srv-db1, srv-db2, srv-db3<br/>192.168.5.11 à .13"]
+    HA -->|"alerte WARNING ou HIGH"| MAIL["Courriel"]
+    HA -->|"scripts Python"| GLPI["Ticket GLPI"]
+```
 
 Les serveurs Linux sont supervisés par l'agent Zabbix, les équipements Cisco par SNMP :
 

@@ -11,6 +11,32 @@ This section describes the Windows infrastructure:
 
 Everything else in the project (GLPI, Zabbix, Zimbra) depends on this server.
 
+> [!NOTE]
+> **Key points**
+>
+> - A single server, `srv-ad.webdingo.ca` (192.168.5.50), runs AD, DNS and DHCP for the `webdingo.ca` domain.
+> - Both DHCP scopes hand out the HSRP virtual gateway (`.254`), never the real address of a router.
+> - VLAN 2 workstations get their address through the DHCP relay of the routers (`ip helper-address`).
+> - The servers have a DHCP reservation (fixed address tied to their MAC address).
+> - The Python scripts rely on the per-department OUs to create the groups in GLPI.
+
+Roles of the server and the services that depend on it:
+
+```mermaid
+flowchart LR
+    subgraph SRVAD["srv-ad.webdingo.ca (192.168.5.50)"]
+      ADDS["Active Directory<br/>OUs by department"]
+      DNS["DNS: webdingo.ca zone"]
+      DHCP["DHCP: LAN-WebDingo, USERS-WebDingo"]
+    end
+    USR["VLAN 2 workstations<br/>192.168.6.0/24"] -->|"DHCP request"| RTR["Routeur1 / Routeur2<br/>ip helper-address"]
+    RTR -->|"DHCP relay"| DHCP
+    SRV["VLAN 1 servers<br/>DHCP reservations"] -->|"DHCP request"| DHCP
+    GLPI["dingo-glpi"] -->|"depends on"| SRVAD
+    ZBX["dingo-zabbix"] -->|"depends on"| SRVAD
+    ZIM["srv-zimbra"] -->|"depends on"| SRVAD
+```
+
 ## Server network settings
 
 | Setting | Value |

@@ -7,6 +7,14 @@ Pour répondre aux exigences de réactivité de WebDingo, une couche d'automatis
 une machine virtuelle dédiée (`srv-python`, 192.168.5.16). Elle assure deux fonctions :
 la synchronisation des utilisateurs et la gestion automatique des incidents.
 
+> [!NOTE]
+> **Points clés**
+>
+> - Un déclencheur *High* ou *Disaster* lance `glpi_automation.py`, qui crée le ticket GLPI avec sa priorité et ses tâches de diagnostic.
+> - Les utilisateurs AD sont importés dans GLPI et rattachés au groupe de leur OU.
+> - Les courriels dans GLPI sont forcés au format `login_AD@webdingo.ca` pour que Zimbra livre les alertes.
+> - Aucun secret dans le code : les jetons et le compte AD viennent de variables d'environnement (`.env`, ignoré par git).
+
 ## Flux d'une alerte
 
 ```mermaid

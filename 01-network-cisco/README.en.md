@@ -9,6 +9,14 @@
 - Have redundant Internet access: two routers, each with its own WAN link (Gi0/1).
 - Keep a default gateway that never goes down, thanks to an HSRP virtual address.
 
+> [!NOTE]
+> **Key points**
+>
+> - Two VLANs: servers (`192.168.5.0/24`) and users (`192.168.6.0/24`), with the HSRP virtual gateways `192.168.5.254` and `192.168.6.254`.
+> - Routeur1 (priority 110) is active; if its Gi0/1 link goes down, its priority drops by 20 and Routeur2 (100) takes over thanks to `preempt`.
+> - Each router has its own Internet link, with NAT limited to the two internal networks.
+> - Read-only SNMP, restricted to the Zabbix server (`192.168.5.100`) by access list 10.
+
 ## Hardware
 
 - 2 physical Cisco routers

@@ -16,6 +16,14 @@ Cisco HSRP · VLAN · Zabbix HA · Grafana · GLPI · Active Directory · Zimbra
 | Status | Completed (version 1.0.0 published on 2026-11-22, see the [changelog](CHANGELOG.en.md)) |
 | Start here | [1. Cisco network](01-network-cisco/README.en.md) |
 
+> [!NOTE]
+> **Key points**
+>
+> - Redundant Cisco network: two HSRP routers, each with its own Internet uplink, and two VLANs (servers and users).
+> - High-availability Zabbix monitoring, with Warning and High thresholds and Grafana dashboards.
+> - Automatic alert chain: Zabbix, Python script, GLPI ticket, email through Zimbra.
+> - Lab environment only: private addresses, fictional domain, no secret published.
+
 Capstone project of a three-year IT technology diploma (networking option), built by a team of
 three. We were responsible for every network system of a fictional company, **WebDingo
 Solutions Inc.**: a redundant Cisco network, core services (Active Directory, DNS, DHCP, email)

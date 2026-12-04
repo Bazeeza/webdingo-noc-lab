@@ -18,6 +18,31 @@ alerts; the technician records each step in it, then closes it with the cause fo
 | High router CPU or memory | Warning / High | [7. Overloaded router](#7-overloaded-router) |
 | Disk space < 20 % / < 10 % | Warning / High | [8. Server disk almost full](#8-server-disk-almost-full) |
 
+> [!NOTE]
+> **Key points**
+>
+> - One sheet per Zabbix alert, always in the same order: what it means, the impact, check, act, escalate.
+> - The GLPI ticket is created automatically for *High* alerts; the technician records each step in it.
+> - An incident is closed when the Zabbix alert is back to *Resolved* and the ticket gives the cause, the actions taken and the duration of the impact.
+> - If the cause can come back, a prevention task is created.
+
+How an incident runs, from the alert to the closing:
+
+```mermaid
+flowchart TB
+    A["Zabbix alert"] --> S{"Severity"}
+    S -->|"High"| T["GLPI ticket created automatically"]
+    S -->|"Warning"| F
+    T --> F["Sheet: what it means, impact"]
+    F --> V["Check"]
+    V --> AG["Act"]
+    V -.->|"depending on the sheet"| ESC["Escalate"]
+    AG -.->|"depending on the sheet"| ESC
+    AG --> CL["Closing: alert Resolved, cause, actions and duration in the ticket"]
+    ESC --> CL
+    CL -.->|"if the cause can come back"| P["Prevention task"]
+```
+
 ---
 
 ## 1. Primary Internet link down

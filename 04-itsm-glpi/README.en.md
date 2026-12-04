@@ -8,6 +8,26 @@ centralize the inventory of servers and equipment. It also receives tickets auto
 when Zabbix detects a critical alert (see
 [the automation](../07-automation-python/README.en.md)).
 
+> [!NOTE]
+> **Key points**
+>
+> - `dingo-glpi.webdingo.ca` (192.168.5.14) manages the incident tickets and the inventory of servers and equipment.
+> - Users log in with their AD account (LDAP, 192.168.5.50, port 389), with the default *User* profile.
+> - Tickets arrive by hand or automatically when Zabbix detects a critical alert.
+> - After the installation: change every default password and delete `install/install.php`.
+
+Where the tickets come from:
+
+```mermaid
+flowchart LR
+    USR["AD user"] -->|"login + manual ticket"| G["dingo-glpi"]
+    G -->|"domain account checked (LDAP, port 389)"| AD["srv-ad<br/>192.168.5.50"]
+    ZBX["Zabbix: critical trigger"] --> PY["Python script"]
+    PY -->|"automatic ticket: title, priority, diagnostic tasks"| G
+    G --> T["Ticket with the New status<br/>entity WebDingo Solutions Inc."]
+    T --> TECH["Network technician profile"]
+```
+
 ## Installation
 
 | Setting | Value |
