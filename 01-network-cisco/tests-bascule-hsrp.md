@@ -7,6 +7,15 @@ Une redondance qui n'a jamais été testée n'est pas une redondance. Cette page
 prouver que le réseau survit à la perte du lien Internet principal, puis à la perte complète
 du routeur principal, et ce qu'on doit observer à chaque étape.
 
+> [!NOTE]
+> **Points clés**
+>
+> - Quatre tests : état normal, perte du lien Internet principal, retour du lien, panne complète de Routeur1.
+> - Si Gi0/1 de Routeur1 tombe, sa priorité passe de 110 à 90 (110 - 20), sous celle de Routeur2 (100) : Routeur2 devient *Active*.
+> - Grâce à `preempt`, Routeur1 reprend le rôle *Active* tout seul quand son lien ou son alimentation revient.
+> - Après une panne complète, Routeur2 devient *Active* après le délai *hold* (10 secondes par défaut).
+> - Chaque test se vérifie aussi dans Zabbix (*Monitoring > Problems*).
+
 ## Préparation
 
 - Un poste dans le VLAN 2 (USERS) et un serveur dans le VLAN 1.
@@ -75,6 +84,31 @@ Débrancher l'alimentation de Routeur1.
 
 Au rallumage de Routeur1 : il reprend le rôle *Active* (préemption), et l'alerte
 « redémarrage récent du routeur » (uptime inférieur à 1 heure) apparaît dans Zabbix.
+
+## Déroulement des tests en un coup d'œil
+
+```mermaid
+sequenceDiagram
+    participant PC as Poste VLAN 2
+    participant R1 as Routeur1
+    participant R2 as Routeur2
+    participant Z as Zabbix
+    Note over R1,R2: Test 1 - Routeur1 Active (110), Routeur2 Standby (100)
+    PC->>R1: trafic via la passerelle 192.168.6.254
+    Note over R1: Test 2 - shutdown sur GigabitEthernet0/1
+    R1->>R1: track 1 Down, priorité 110 - 20 = 90
+    R2->>R2: priorité 100 plus haute, devient Active (préemption)
+    PC->>R2: trafic via 192.168.6.254, lien de secours
+    Z->>Z: alerte de statut de Gi0/1 sur Routeur1
+    Note over R1: Test 3 - no shutdown
+    R1->>R1: track 1 Up, priorité 110, reprend Active (preempt)
+    PC->>R1: trafic via 192.168.6.254
+    Z->>Z: alerte fermée automatiquement
+    Note over R1: Test 4 - alimentation de Routeur1 débranchée
+    R2->>R2: plus de hello, Active après le délai hold (10 s)
+    PC->>R2: trafic via 192.168.6.254
+    Z->>Z: Routeur1 injoignable (SNMP et ping)
+```
 
 ## Grille de résultats
 

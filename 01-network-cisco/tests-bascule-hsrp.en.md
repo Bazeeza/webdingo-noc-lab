@@ -7,6 +7,15 @@ Redundancy that has never been tested is not redundancy. This page describes how
 that the network survives the loss of the primary Internet link, then the complete loss of the
 primary router, and what must be observed at each step.
 
+> [!NOTE]
+> **Key points**
+>
+> - Four tests: normal state, loss of the primary Internet link, link back, complete failure of Routeur1.
+> - If Gi0/1 of Routeur1 goes down, its priority drops from 110 to 90 (110 - 20), below that of Routeur2 (100): Routeur2 becomes *Active*.
+> - Thanks to `preempt`, Routeur1 takes the *Active* role back on its own when its link or its power returns.
+> - After a complete failure, Routeur2 becomes *Active* after the *hold* time (10 seconds by default).
+> - Each test is also checked in Zabbix (*Monitoring > Problems*).
+
 ## Preparation
 
 - A workstation in VLAN 2 (USERS) and a server in VLAN 1.
@@ -75,6 +84,31 @@ Unplug the power of Routeur1.
 
 When Routeur1 is powered back on: it takes the *Active* role back (preemption), and the
 "router recently restarted" alert (uptime below 1 hour) appears in Zabbix.
+
+## The tests at a glance
+
+```mermaid
+sequenceDiagram
+    participant PC as VLAN 2 workstation
+    participant R1 as Routeur1
+    participant R2 as Routeur2
+    participant Z as Zabbix
+    Note over R1,R2: Test 1 - Routeur1 Active (110), Routeur2 Standby (100)
+    PC->>R1: traffic through the gateway 192.168.6.254
+    Note over R1: Test 2 - shutdown on GigabitEthernet0/1
+    R1->>R1: track 1 Down, priority 110 - 20 = 90
+    R2->>R2: priority 100 is higher, becomes Active (preemption)
+    PC->>R2: traffic through 192.168.6.254, backup link
+    Z->>Z: status alert for Gi0/1 on Routeur1
+    Note over R1: Test 3 - no shutdown
+    R1->>R1: track 1 Up, priority 110, takes Active back (preempt)
+    PC->>R1: traffic through 192.168.6.254
+    Z->>Z: alert closed automatically
+    Note over R1: Test 4 - power of Routeur1 unplugged
+    R2->>R2: no more hello, Active after the hold time (10 s)
+    PC->>R2: traffic through 192.168.6.254
+    Z->>Z: Routeur1 unreachable (SNMP and ping)
+```
 
 ## Results grid
 
