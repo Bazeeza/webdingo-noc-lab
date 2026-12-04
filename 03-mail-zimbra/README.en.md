@@ -7,6 +7,14 @@ Zimbra is the internal mail server of WebDingo. It is used to receive the Zabbix
 email, to manage the mailboxes of the `@webdingo.ca` users and to give the client a
 centralized email service.
 
+> [!NOTE]
+> **Key points**
+>
+> - `srv-zimbra.webdingo.ca` (192.168.5.15, Ubuntu 22.04) is declared in the AD DNS with an A record and an MX record.
+> - It receives the Zabbix alerts by email and hosts the mailboxes of the `@webdingo.ca` users.
+> - Authentication is delegated to AD (LDAP): Zimbra does not keep the passwords.
+> - The `autoprov.txt` file makes Zimbra create the accounts automatically, with a read-only service account for the LDAP bind.
+
 ## Network and DNS preparation
 
 | Setting | Value |
@@ -67,3 +75,15 @@ Effect:
 
 > The original document used the domain Administrator account for the LDAP bind.
 > A read-only service account is enough, and that is what the published file shows.
+
+Zimbra and AD: authentication and automatic account creation (configured by [autoprov.txt](configs/autoprov.txt)):
+
+```mermaid
+flowchart LR
+    Z["srv-zimbra.webdingo.ca"] -->|"queries every minute (LDAP)"| AD["srv-ad<br/>ldap://192.168.5.50:389"]
+    AD -->|"domain users"| Z
+    Z --> BOX["Mailbox prenom.nom@webdingo.ca created"]
+    BOX --> MSG["Welcome email<br/>sent by admin@webdingo.ca"]
+    USR["User"] -->|"login"| Z
+    Z -->|"password checked by AD"| AD
+```
