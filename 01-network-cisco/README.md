@@ -9,6 +9,14 @@
 - Avoir un accès Internet redondant : deux routeurs, chacun avec son propre lien WAN (Gi0/1).
 - Garder une passerelle par défaut qui ne tombe jamais, grâce à une adresse virtuelle HSRP.
 
+> [!NOTE]
+> **Points clés**
+>
+> - Deux VLAN : serveurs (`192.168.5.0/24`) et utilisateurs (`192.168.6.0/24`), avec les passerelles virtuelles HSRP `192.168.5.254` et `192.168.6.254`.
+> - Routeur1 (priorité 110) est actif ; si son lien Gi0/1 tombe, sa priorité baisse de 20 et Routeur2 (100) prend la main grâce à `preempt`.
+> - Chaque routeur a son propre lien Internet, avec un NAT limité aux deux réseaux internes.
+> - SNMP en lecture seule, limité au serveur Zabbix (`192.168.5.100`) par la liste d'accès 10.
+
 ## Matériel
 
 - 2 routeurs Cisco physiques
