@@ -36,7 +36,7 @@ jobs:
       - name: Check language pairs and relative links
         shell: pwsh
         run: |
-          $problems = @(./.readme-pair/Test-ReadmePair.ps1 -Path . -RequireTwin -Exclude archive, .git, node_modules, .readme-pair -Verbose)
+          $problems = @(./.readme-pair/Test-ReadmePair.ps1 -Path . -RequireTwin -Exclude 'archive', '.git', 'node_modules', '.readme-pair' -Verbose)
           $problems | Format-Table -AutoSize -Wrap File, Rule, Detail | Out-String -Width 200
           if ($problems.Count -gt 0) {
               Write-Error "$($problems.Count) problem(s) found by Test-ReadmePair.ps1"
