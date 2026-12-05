@@ -15,3 +15,30 @@ jobs:
           persist-credentials: false
       - name: Python compiles, no secret committed, no broken link
         run: python3 -I .github/scripts/check_repo.py
+
+  language-pairs:
+    # Every French document has its English twin (X.en.md), both show the
+    # language buttons and link to each other, and every relative link, HTML
+    # href and src included, points to an existing file.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The checker lives in Technical-Runbooks. The URL names a commit, so a
+      # change there cannot alter this check without a review here.
+      - name: Get Test-ReadmePair.ps1
+        run: |
+          mkdir -p .readme-pair
+          curl -fsSL --retry 3 -o .readme-pair/Test-ReadmePair.ps1 \
+            https://raw.githubusercontent.com/Bazeeza/Technical-Runbooks/8998589a9f7e49c73fa21a25133d136e88c0e3c3/scripts/Test-ReadmePair.ps1
+      - name: Check language pairs and relative links
+        shell: pwsh
+        run: |
+          $problems = @(./.readme-pair/Test-ReadmePair.ps1 -Path . -RequireTwin -Exclude 'archive', '.git', 'node_modules', '.readme-pair' -Verbose)
+          $problems | Format-Table -AutoSize -Wrap File, Rule, Detail | Out-String -Width 200
+          if ($problems.Count -gt 0) {
+              Write-Error "$($problems.Count) problem(s) found by Test-ReadmePair.ps1"
+              exit 1
+          }
