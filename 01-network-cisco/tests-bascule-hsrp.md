@@ -130,3 +130,7 @@ standby 2 timers msec 250 msec 750
 
 La bascule après une panne complète passe alors sous la seconde, au prix d'un peu plus de
 trafic de contrôle.
+
+---
+
+[← Retour à la section 1. Réseau Cisco](README.md) · [Sommaire](../README.md#documentation)

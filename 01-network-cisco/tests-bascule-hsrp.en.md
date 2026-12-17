@@ -130,3 +130,7 @@ standby 2 timers msec 250 msec 750
 
 Failover after a complete failure then drops below one second, at the cost of a little more
 control traffic.
+
+---
+
+[← Back to section 1. Cisco network](README.en.md) · [Contents](../README.en.md#documentation)
