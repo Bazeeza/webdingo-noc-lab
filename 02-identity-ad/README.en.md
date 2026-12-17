@@ -101,3 +101,7 @@ The Python scripts rely on these OUs to create the groups in GLPI.
 > Correction compared with the original document: the gateway handed out was the real address
 > of Routeur1. With it, a failure of Routeur1 cut off the workstations despite HSRP; it is now
 > the virtual address.
+
+---
+
+[← Previous: 1. Cisco network](../01-network-cisco/README.en.md) · [Contents](../README.en.md#documentation) · [Next: 3. Zimbra email →](../03-mail-zimbra/README.en.md)

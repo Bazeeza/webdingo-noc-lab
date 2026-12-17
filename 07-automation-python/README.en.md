@@ -81,3 +81,7 @@ The comment in the `cp` line means: then fill in the tokens and the service acco
 - Fixed the entry point (`if __name__ == "__main__"`) and the indentation.
 - `glpi_automation.py` tested against a simulated GLPI API: authentication, ticket, 3 tasks and
   session closing; it fails cleanly if the arguments or the tokens are wrong.
+
+---
+
+[← Previous: 6. Grafana dashboards](../06-dashboards-grafana/README.en.md) · [Contents](../README.en.md#documentation) · [Next: Incident runbooks →](../08-runbooks/README.en.md)

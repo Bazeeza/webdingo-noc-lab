@@ -244,3 +244,7 @@ sudo journalctl --disk-usage
 1. Confirm that the Zabbix alert is back to the *Resolved* state.
 2. In the GLPI ticket: cause, actions taken, duration of the impact.
 3. If the cause can come back: create a prevention task (cable replacement, QoS, capacity).
+
+---
+
+[← Previous: 7. Automation (Python)](../07-automation-python/README.en.md) · [Contents](../README.en.md#documentation)

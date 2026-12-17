@@ -87,3 +87,7 @@ flowchart LR
     USR["User"] -->|"login"| Z
     Z -->|"password checked by AD"| AD
 ```
+
+---
+
+[← Previous: 2. Active Directory, DNS and DHCP](../02-identity-ad/README.en.md) · [Contents](../README.en.md#documentation) · [Next: 4. GLPI →](../04-itsm-glpi/README.en.md)

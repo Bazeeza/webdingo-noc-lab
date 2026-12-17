@@ -92,3 +92,7 @@ The project servers appear in the GLPI inventory (VMware virtual machines):
    with the right title (e.g. "ALERTE RÉSEAU : Routeur 1 - Saturation du lien entrant",
    that is, network alert: Router 1, inbound link saturation), the right priority and
    diagnostic tasks.
+
+---
+
+[← Previous: 3. Zimbra email](../03-mail-zimbra/README.en.md) · [Contents](../README.en.md#documentation) · [Next: 5. Zabbix monitoring →](../05-monitoring-zabbix/README.en.md)

@@ -87,3 +87,7 @@ flowchart LR
     USR["Utilisateur"] -->|"connexion"| Z
     Z -->|"mot de passe vérifié par l'AD"| AD
 ```
+
+---
+
+[← Précédent : 2. Active Directory, DNS et DHCP](../02-identity-ad/README.md) · [Sommaire](../README.md#documentation) · [Suivant : 4. GLPI →](../04-itsm-glpi/README.md)

@@ -78,3 +78,7 @@ python3 glpi_automation.py "Routeur 1" "Saturation du lien entrant" "92" "High"
 - Correction du point d'entrée (`if __name__ == "__main__"`) et de l'indentation.
 - `glpi_automation.py` testé contre une API GLPI simulée : authentification, ticket, 3 tâches et
   fermeture de session ; il échoue proprement si les arguments ou les jetons sont mauvais.
+
+---
+
+[← Précédent : 6. Tableaux de bord Grafana](../06-dashboards-grafana/README.md) · [Sommaire](../README.md#documentation) · [Suivant : Runbooks d'incident →](../08-runbooks/README.md)

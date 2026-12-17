@@ -90,3 +90,7 @@ Les serveurs du projet remontent dans l'inventaire GLPI (machines virtuelles VMw
 3. **Ticket automatique** : forcer un déclencheur critique dans Zabbix. Le script crée un ticket
    avec le bon titre (ex. « ALERTE RÉSEAU : Routeur 1 - Saturation du lien entrant »),
    la bonne priorité et des tâches de diagnostic.
+
+---
+
+[← Précédent : 3. Messagerie Zimbra](../03-mail-zimbra/README.md) · [Sommaire](../README.md#documentation) · [Suivant : 5. Supervision Zabbix →](../05-monitoring-zabbix/README.md)

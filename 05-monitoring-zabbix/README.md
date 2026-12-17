@@ -136,3 +136,7 @@ sert à calculer un pourcentage, plus parlant pour un administrateur que des oct
 Les déclencheurs ont été testés en provoquant la condition (par exemple en saturant le lien
 entrant), puis en vérifiant le problème dans *Monitoring > Problems* : les alertes Warning,
 puis High, apparaissent sur Routeur 1 et Routeur 2.
+
+---
+
+[← Précédent : 4. GLPI](../04-itsm-glpi/README.md) · [Sommaire](../README.md#documentation) · [Suivant : 6. Tableaux de bord Grafana →](../06-dashboards-grafana/README.md)
