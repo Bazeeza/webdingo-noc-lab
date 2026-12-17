@@ -86,3 +86,7 @@ minutes, dépasse les deux seuils, puis revient à la normale.
 ![Tableau de bord Grafana](images/grafana-tableau-de-bord.png)
 
 L'équipe a aussi préparé deux vues : *Direction* (état général) et *Technique* (détail par équipement).
+
+---
+
+[← Précédent : 5. Supervision Zabbix](../05-monitoring-zabbix/README.md) · [Sommaire](../README.md#documentation) · [Suivant : 7. Automatisation (Python) →](../07-automation-python/README.md)

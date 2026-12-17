@@ -101,3 +101,7 @@ Les scripts Python s'appuient sur ces OU pour créer les groupes dans GLPI.
 > Correction par rapport au document original : la passerelle distribuée était l'adresse réelle
 > de Routeur1. Avec elle, une panne de Routeur1 coupait les postes malgré HSRP ; c'est maintenant
 > l'adresse virtuelle.
+
+---
+
+[← Précédent : 1. Réseau Cisco](../01-network-cisco/README.md) · [Sommaire](../README.md#documentation) · [Suivant : 3. Messagerie Zimbra →](../03-mail-zimbra/README.md)

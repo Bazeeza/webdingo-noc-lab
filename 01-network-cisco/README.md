@@ -109,3 +109,7 @@ Les trois équipements envoient leurs métriques et leurs traps au serveur Zabbi
 
 - Remplacer l'accès Telnet par mot de passe (`line vty`) par SSH avec un compte local (`transport input ssh`, `login local`).
 - Passer de SNMPv2c à **SNMPv3** (authentification et chiffrement).
+
+---
+
+[Sommaire](../README.md#documentation) · [Suivant : 2. Active Directory, DNS et DHCP →](../02-identity-ad/README.md)

@@ -87,3 +87,7 @@ minutes, crosses both thresholds, then returns to normal.
 
 The team also prepared two views: *Direction* (management, overall status) and *Technique*
 (technical, detail per device).
+
+---
+
+[← Previous: 5. Zabbix monitoring](../05-monitoring-zabbix/README.en.md) · [Contents](../README.en.md#documentation) · [Next: 7. Automation (Python) →](../07-automation-python/README.en.md)

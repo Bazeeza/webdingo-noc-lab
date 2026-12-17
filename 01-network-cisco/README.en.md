@@ -109,3 +109,7 @@ The three devices send their metrics and traps to the Zabbix server (`192.168.5.
 
 - Replace password-based Telnet access (`line vty`) with SSH and a local account (`transport input ssh`, `login local`).
 - Move from SNMPv2c to **SNMPv3** (authentication and encryption).
+
+---
+
+[Contents](../README.en.md#documentation) · [Next: 2. Active Directory, DNS and DHCP →](../02-identity-ad/README.en.md)

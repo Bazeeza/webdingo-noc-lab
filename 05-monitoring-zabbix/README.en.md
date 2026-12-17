@@ -136,3 +136,7 @@ is used to calculate a percentage, more meaningful to an administrator than byte
 The triggers were tested by causing the condition (for example by saturating the inbound
 link), then checking the problem in *Monitoring > Problems*: the Warning alerts, then the
 High ones, appear on Routeur 1 and Routeur 2.
+
+---
+
+[← Previous: 4. GLPI](../04-itsm-glpi/README.en.md) · [Contents](../README.en.md#documentation) · [Next: 6. Grafana dashboards →](../06-dashboards-grafana/README.en.md)
