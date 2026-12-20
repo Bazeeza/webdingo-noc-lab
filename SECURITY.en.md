@@ -10,6 +10,8 @@ no service exposed to the Internet.
   scripts read their secrets from environment variables (see `.env.example`).
 - On every push, the CI checks that no password, token, SNMP community or private key
   has been committed.
+- The same check refuses any e-mail address outside the fictional lab domain (except the
+  public contact below) and any mesh VPN address (`100.64/10`).
 
 ## Reporting a problem
 

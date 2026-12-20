@@ -3,7 +3,8 @@
 
 1. Every Python script compiles.
 2. No secret is committed: API tokens, Cisco passwords and SNMP communities
-   must stay <PLACEHOLDERS>, secrets in .env.example must stay empty.
+   must stay <PLACEHOLDERS>, secrets in .env.example must stay empty, and
+   no e-mail address outside the lab domain or mesh VPN address appears.
 3. Every relative Markdown link points to a file that exists.
 """
 import pathlib
@@ -24,6 +25,13 @@ SECRET_RULES = [
     ("hard-coded token or password in code", re.compile(r"(?i)(?:token|password|passwd|secret)\w*\s*=\s*[\"']([^\"'<\s]{8,})[\"']")),
     ("long random token", re.compile(r"(?<![A-Za-z0-9/@])([A-Za-z0-9]{40})(?![A-Za-z0-9])")),
     ("private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----()")),
+    # Only the fictional lab domain and the public contact address may appear:
+    # any other address could name a real person or open an account recovery.
+    ("e-mail address outside the lab domain",
+     re.compile(r"(?<![\w.%+-])(?!info@bazeeza\.ca\b)[\w.%+-]+@(?!webdingo\.ca\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}")),
+    # Shared address space used by mesh VPNs (RFC 6598): a real address, never a lab one.
+    ("mesh VPN address (100.64/10)",
+     re.compile(r"\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b")),
 ]
 ENV_SECRETS = ("GLPI_APP_TOKEN", "GLPI_USER_TOKEN", "AD_PASSWORD")
 

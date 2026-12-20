@@ -10,6 +10,8 @@ aucun service exposé sur Internet.
   scripts lisent leurs secrets dans des variables d'environnement (voir `.env.example`).
 - À chaque push, la CI vérifie qu'aucun mot de passe, jeton, communauté SNMP ou clé privée
   n'a été commité.
+- Le même contrôle refuse toute adresse courriel hors du domaine fictif du laboratoire (sauf le
+  contact public ci-dessous) et toute adresse de VPN maillé (`100.64/10`).
 
 ## Signaler un problème
 
