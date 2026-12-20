@@ -3,6 +3,10 @@
 [![Français](https://img.shields.io/badge/Langue-Français-3fe0a0?style=for-the-badge)](CHANGELOG.md)
 [![English](https://img.shields.io/badge/Language-English-2b9dff?style=for-the-badge)](CHANGELOG.en.md)
 
+## Non publié
+
+- CI : la détection de secrets refuse aussi les adresses courriel hors du domaine fictif du laboratoire (sauf le contact public) et les adresses de VPN maillé (`100.64/10`).
+
 ## 1.0.0 (2026-11-22)
 
 Première publication du projet intégrateur.

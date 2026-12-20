@@ -3,6 +3,10 @@
 [![Français](https://img.shields.io/badge/Langue-Français-3fe0a0?style=for-the-badge)](CHANGELOG.md)
 [![English](https://img.shields.io/badge/Language-English-2b9dff?style=for-the-badge)](CHANGELOG.en.md)
 
+## Unreleased
+
+- CI: secret detection also refuses e-mail addresses outside the fictional lab domain (except the public contact) and mesh VPN addresses (`100.64/10`).
+
 ## 1.0.0 (2026-11-22)
 
 First release of the capstone project.
