@@ -56,6 +56,30 @@ Les serveurs Linux sont supervisés par l'agent Zabbix, les équipements Cisco p
 ![Agents Zabbix](images/zabbix-agents-serveurs.png)
 ![Équipements supervisés en SNMP](images/zabbix-hotes-snmp.png)
 
+### Vérifier la haute disponibilité
+
+Sur un des deux nœuds :
+
+```bash
+zabbix_server -R ha_status
+```
+
+La commande affiche les nœuds et leur état : un seul doit être *active*, l'autre *standby*. Quand le nœud
+actif ne répond plus, l'autre prend le relais après le délai de bascule : une minute par défaut, réglable
+de 10 secondes à 15 minutes. L'interface web trouve seule le nœud actif, en lisant la base de données.
+
+> [!IMPORTANT]
+> La haute disponibilité de Zabbix **ne fournit pas d'adresse virtuelle**. Une requête SNMP peut donc partir
+> avec l'adresse du nœud (`192.168.5.21` ou `.22`), alors que la liste d'accès 10 des équipements Cisco
+> accepte seulement `192.168.5.100`. Si les métriques SNMP s'arrêtent après l'ajout de cette liste, deux solutions :
+>
+> - faire partir les requêtes de l'adresse commune : `SourceIP=192.168.5.100` dans `zabbix_server.conf`,
+>   sur les deux nœuds, si le nœud actif porte bien cette adresse ;
+> - ou accepter les deux nœuds dans la liste d'accès : `access-list 10 permit host 192.168.5.21`, puis `.22`.
+
+Sources : [haute disponibilité](https://www.zabbix.com/documentation/current/en/manual/concepts/server/ha) et
+[paramètres du serveur](https://www.zabbix.com/documentation/current/en/manual/appendix/config/zabbix_server) dans la documentation de Zabbix.
+
 ## Template et hôtes
 
 Toutes les métriques réseau sont regroupées dans un template, `Webdingotemplate`, lié aux

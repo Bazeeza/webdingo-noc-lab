@@ -56,6 +56,30 @@ Linux servers are monitored by the Zabbix agent, Cisco devices by SNMP:
 ![Zabbix agents](images/zabbix-agents-serveurs.png)
 ![Devices monitored with SNMP](images/zabbix-hotes-snmp.png)
 
+### Checking the high availability
+
+On one of the two nodes:
+
+```bash
+zabbix_server -R ha_status
+```
+
+The command displays the nodes and their state: only one must be *active*, the other *standby*. When the active
+node stops answering, the other one takes over after the failover delay: one minute by default, adjustable
+from 10 seconds to 15 minutes. The web interface finds the active node on its own, by reading the database.
+
+> [!IMPORTANT]
+> The high availability of Zabbix **does not provide a virtual address**. An SNMP request can therefore leave
+> with the address of the node (`192.168.5.21` or `.22`), while access list 10 of the Cisco devices
+> only accepts `192.168.5.100`. If the SNMP metrics stop after adding this list, there are two solutions:
+>
+> - make the requests leave from the shared address: `SourceIP=192.168.5.100` in `zabbix_server.conf`,
+>   on both nodes, if the active node really holds this address;
+> - or accept both nodes in the access list: `access-list 10 permit host 192.168.5.21`, then `.22`.
+
+Sources: [high availability](https://www.zabbix.com/documentation/current/en/manual/concepts/server/ha) and
+[server parameters](https://www.zabbix.com/documentation/current/en/manual/appendix/config/zabbix_server) in the Zabbix documentation.
+
 ## Template and hosts
 
 Every network metric is grouped in one template, `Webdingotemplate`, linked to the
