@@ -47,7 +47,8 @@ with 4 arguments: host, trigger name, value, severity. The script:
 
 1. authenticates to the GLPI REST API (App-Token and User-Token);
 2. converts the Zabbix severity into a GLPI priority (Warning = 2 ... Disaster = 5);
-3. creates the incident ticket, assigned to the *Admins* group and linked to the router in the inventory;
+3. creates the incident ticket, assigned to the *Admins* group and linked to the router in the inventory
+   (if the host is in `INVENTORY_IDS`);
 4. adds diagnostic tasks based on the priority, for example "Vérifier les logs du routeur"
    (check the router logs), "Confirmer le statut des interfaces Gi0/1 et Gi0/0" (confirm the
    status of the Gi0/1 and Gi0/0 interfaces), "Escalader l'incident" (escalate the incident).
@@ -81,6 +82,43 @@ The comment in the `cp` line means: then fill in the tokens and the service acco
 - Fixed the entry point (`if __name__ == "__main__"`) and the indentation.
 - `glpi_automation.py` tested against a simulated GLPI API: authentication, ticket, 3 tasks and
   session closing; it fails cleanly if the arguments or the tokens are wrong.
+
+### Corrections after reading the GLPI code
+
+GLPI silently ignores a field it does not know: the ticket is created, but something is missing.
+The field names were therefore compared with the source code of GLPI 10.0.
+
+| Problem | Effect | Correction |
+|---|---|---|
+| `groups_id_assign` is not read | Ticket without an assigned group | `_groups_id_assign` |
+| `_items_id_common` is not in the code that was read | Ticket without a linked device | `items_id`: `{"NetworkEquipment": [7]}` |
+| Every alert targeted device no. 7 | A failure of Routeur 2 pointed to Routeur 1 | `INVENTORY_IDS` table, by Zabbix host name |
+| `tasktype` is not a column of the tasks | Value ignored | `state`: 1 (To do) |
+| A network error while adding the tasks stopped the script | Zabbix runs the script again: second ticket | The error is displayed, the script ends with code 0 |
+| For an existing user, the import kept the login instead of the number | Link to the group refused | Number read from the list of GLPI users |
+| First name missing in AD | Invalid address `.nom@webdingo.ca` | `nom@webdingo.ca` |
+| The GLPI replies were not read | "OK" displayed even after a refusal | Only status 201 counts as an addition |
+
+> [!IMPORTANT]
+> These corrections come from reading the code of GLPI 10.0 and are tested against a **simulated** API,
+> not in the lab. With another version of GLPI, check a test ticket first. GLPI keeps the priority sent only if the API account has the right to change the priority;
+> otherwise, it calculates it again from the urgency and the impact.
+
+Sources: [Ticket.php](https://github.com/glpi-project/glpi/blob/10.0/bugfixes/src/Ticket.php),
+[CommonITILObject.php](https://github.com/glpi-project/glpi/blob/10.0/bugfixes/src/CommonITILObject.php) and
+[REST API documentation](https://github.com/glpi-project/glpi/blob/10.0/bugfixes/apirest.md).
+
+## Tests
+
+GLPI and Active Directory are simulated ([simulation.py](tests/simulation.py)): there is no server and no
+package to install. From the root of the repository:
+
+```bash
+python3 -m unittest discover -s 07-automation-python/tests -v
+```
+
+The [13 tests](tests/test_automation.py) cover the creation of the ticket, the number of tasks by severity,
+the refusals and failures of GLPI, then the import, the links and the e-mails. The CI runs them on every push.
 
 ---
 

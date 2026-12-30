@@ -47,7 +47,8 @@ avec 4 arguments : hôte, nom du déclencheur, valeur, sévérité. Le script :
 
 1. s'authentifie à l'API REST de GLPI (App-Token et User-Token) ;
 2. convertit la sévérité Zabbix en priorité GLPI (Warning = 2 … Disaster = 5) ;
-3. crée le ticket d'incident, assigné au groupe *Admins* et lié au routeur dans l'inventaire ;
+3. crée le ticket d'incident, assigné au groupe *Admins* et lié au routeur dans l'inventaire
+   (si l'hôte est dans `INVENTORY_IDS`) ;
 4. ajoute des tâches de diagnostic selon la priorité, par exemple « Vérifier les logs du routeur »,
    « Confirmer le statut des interfaces Gi0/1 et Gi0/0 », « Escalader l'incident ».
 
@@ -78,6 +79,43 @@ python3 glpi_automation.py "Routeur 1" "Saturation du lien entrant" "92" "High"
 - Correction du point d'entrée (`if __name__ == "__main__"`) et de l'indentation.
 - `glpi_automation.py` testé contre une API GLPI simulée : authentification, ticket, 3 tâches et
   fermeture de session ; il échoue proprement si les arguments ou les jetons sont mauvais.
+
+### Corrections après lecture du code de GLPI
+
+GLPI ignore sans erreur un champ qu'il ne connaît pas : le ticket est créé, mais il manque quelque chose.
+Les noms de champs ont donc été comparés avec le code source de GLPI 10.0.
+
+| Problème | Effet | Correction |
+|---|---|---|
+| `groups_id_assign` n'est pas lu | Ticket sans groupe assigné | `_groups_id_assign` |
+| `_items_id_common` ne figure pas dans le code lu | Ticket sans équipement lié | `items_id` : `{"NetworkEquipment": [7]}` |
+| Toute alerte visait l'équipement n° 7 | Une panne de Routeur 2 pointait vers Routeur 1 | Table `INVENTORY_IDS`, par nom d'hôte Zabbix |
+| `tasktype` n'est pas une colonne des tâches | Valeur ignorée | `state` : 1 (À faire) |
+| Une erreur réseau pendant l'ajout des tâches arrêtait le script | Zabbix relance le script : deuxième ticket | L'erreur est affichée, le script finit avec le code 0 |
+| Pour un utilisateur existant, l'importation gardait son login au lieu de son numéro | Liaison au groupe refusée | Numéro lu dans la liste des utilisateurs GLPI |
+| Prénom absent dans l'AD | Adresse invalide `.nom@webdingo.ca` | `nom@webdingo.ca` |
+| Les réponses de GLPI n'étaient pas lues | « OK » affiché même après un refus | Seul le statut 201 compte comme un ajout |
+
+> [!IMPORTANT]
+> Ces corrections viennent d'une lecture du code de GLPI 10.0 et sont testées contre une API **simulée**,
+> pas dans le laboratoire. Avec une autre version de GLPI, vérifier d'abord un ticket de test. GLPI garde la priorité envoyée seulement si le compte de l'API a le droit de changer la
+> priorité ; sinon, il la recalcule à partir de l'urgence et de l'impact.
+
+Sources : [Ticket.php](https://github.com/glpi-project/glpi/blob/10.0/bugfixes/src/Ticket.php),
+[CommonITILObject.php](https://github.com/glpi-project/glpi/blob/10.0/bugfixes/src/CommonITILObject.php) et
+[documentation de l'API REST](https://github.com/glpi-project/glpi/blob/10.0/bugfixes/apirest.md).
+
+## Tests
+
+GLPI et l'Active Directory sont simulés ([simulation.py](tests/simulation.py)) : il n'y a ni serveur, ni
+paquet à installer. Depuis la racine du dépôt :
+
+```bash
+python3 -m unittest discover -s 07-automation-python/tests -v
+```
+
+Les [13 tests](tests/test_automation.py) couvrent la création du ticket, le nombre de tâches selon la
+sévérité, les refus et les pannes de GLPI, puis l'importation, les liaisons et les courriels. La CI les lance à chaque push.
 
 ---
 
