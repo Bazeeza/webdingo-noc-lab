@@ -94,6 +94,7 @@ flowchart TB
 | [7. Automatisation](07-automation-python/) | Zabbix vers GLPI vers Zimbra, scripts Python |
 | [8. Runbooks d'incident](08-runbooks/) | Que faire quand une alerte sonne : vérifier, agir, escalader |
 | [Tests de bascule HSRP](01-network-cisco/tests-bascule-hsrp.md) | Prouver la redondance : lien coupé, routeur éteint |
+| [Limites et améliorations HSRP](01-network-cisco/ameliorations-hsrp.md) | Ce que la redondance ne voit pas : IP SLA, délai au retour, authentification |
 
 ## Chaîne d'alerte
 
@@ -116,6 +117,9 @@ flowchart LR
 webdingo-noc-lab/
 ├── 01-network-cisco/          routeurs HSRP, switch, VLAN, NAT, SNMP
 │   ├── configs/               routeur1.cfg, routeur2.cfg, switch.cfg
+│   ├── tests/                 tests Pester de Test-HsrpPair.ps1
+│   ├── Test-HsrpPair.ps1      compare les trois configurations avant de les coller
+│   ├── ameliorations-hsrp.md  limites de la redondance et améliorations possibles
 │   └── tests-bascule-hsrp.md  tests de bascule HSRP : lien coupé, routeur éteint
 ├── 02-identity-ad/            Active Directory, DNS, DHCP  (images/)
 ├── 03-mail-zimbra/            messagerie, création automatique des comptes  (configs/, images/)
@@ -123,8 +127,9 @@ webdingo-noc-lab/
 ├── 05-monitoring-zabbix/      haute disponibilité, métriques, seuils, déclencheurs  (images/)
 ├── 06-dashboards-grafana/     tableaux de bord  (images/)
 ├── 07-automation-python/      scripts Zabbix -> GLPI et synchronisation AD
+│   └── tests/                 tests des scripts, avec GLPI et AD simulés
 ├── 08-runbooks/               procédures d'incident pour chaque alerte
-├── .github/                   CI : compilation Python, détection de secrets, liens Markdown
+├── .github/                   CI : tests Python et Pester, détection de secrets, liens Markdown
 ├── .env.example               variables à remplir pour les scripts (le vrai .env n'est jamais publié)
 ├── CHANGELOG.md               journal des modifications
 ├── CHANGELOG.en.md            journal des modifications (version anglaise)
