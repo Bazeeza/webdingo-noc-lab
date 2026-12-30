@@ -56,6 +56,30 @@ Les serveurs Linux sont supervisés par l'agent Zabbix, les équipements Cisco p
 ![Agents Zabbix](images/zabbix-agents-serveurs.png)
 ![Équipements supervisés en SNMP](images/zabbix-hotes-snmp.png)
 
+### Vérifier la haute disponibilité
+
+Sur un des deux nœuds :
+
+```bash
+zabbix_server -R ha_status
+```
+
+La commande affiche les nœuds et leur état : un seul doit être *active*, l'autre *standby*. Quand le nœud
+actif ne répond plus, l'autre prend le relais après le délai de bascule : une minute par défaut, réglable
+de 10 secondes à 15 minutes. L'interface web trouve seule le nœud actif, en lisant la base de données.
+
+> [!IMPORTANT]
+> La haute disponibilité de Zabbix **ne fournit pas d'adresse virtuelle**. Une requête SNMP peut donc partir
+> avec l'adresse du nœud (`192.168.5.21` ou `.22`), alors que la liste d'accès 10 des équipements Cisco
+> accepte seulement `192.168.5.100`. Si les métriques SNMP s'arrêtent après l'ajout de cette liste, deux solutions :
+>
+> - faire partir les requêtes de l'adresse commune : `SourceIP=192.168.5.100` dans `zabbix_server.conf`,
+>   sur les deux nœuds, si le nœud actif porte bien cette adresse ;
+> - ou accepter les deux nœuds dans la liste d'accès : `access-list 10 permit host 192.168.5.21`, puis `.22`.
+
+Sources : [haute disponibilité](https://www.zabbix.com/documentation/current/en/manual/concepts/server/ha) et
+[paramètres du serveur](https://www.zabbix.com/documentation/current/en/manual/appendix/config/zabbix_server) dans la documentation de Zabbix.
+
 ## Template et hôtes
 
 Toutes les métriques réseau sont regroupées dans un template, `Webdingotemplate`, lié aux
@@ -103,6 +127,37 @@ sert à calculer un pourcentage, plus parlant pour un administrateur que des oct
 (octets reçus en une minute, convertis en bits, divisés par la capacité du lien de 1 Gbit/s sur 60 secondes)
 
 ![Item calculé](images/zabbix-item-bande-passante-calculee.png)
+
+### Limite à connaître : le compteur de 32 bits
+
+L'OID utilisé (`ifInOctets`) est un compteur de 32 bits : après 4 294 967 296 octets, il repart à zéro.
+Le calcul montre pourquoi c'est un problème sur un lien rapide :
+
+| Vitesse réelle | Temps pour un tour complet du compteur | Avec une lecture par minute |
+|---|---|---|
+| 100 Mbit/s | environ 344 s | Mesure juste, sauf la minute où le compteur repart à zéro |
+| 573 Mbit/s | 60 s | Limite : un tour entre deux lectures |
+| 1 Gbit/s | environ 34 s | Mesure fausse : au moins un tour est perdu |
+
+573 Mbit/s représentent 57 % d'un lien de 1 Gbit/s : les seuils de 60 % et 85 % tombent donc dans la
+zone où la mesure n'est plus fiable. Pendant le test du laboratoire, le trafic est resté sous 100 Mbit/s
+(voir le [tableau de bord Grafana](../06-dashboards-grafana/README.md#mon-tableau-de-bord)), donc dans la zone juste.
+
+La [RFC 2863](https://www.rfc-editor.org/rfc/rfc2863) demande des compteurs d'octets de **64 bits** pour
+toute interface plus rapide que 20 Mbit/s :
+
+| Mesure | Compteur 32 bits | Compteur 64 bits |
+|---|---|---|
+| Octets entrants | `1.3.6.1.2.1.2.2.1.10.3` (`ifInOctets`) | `1.3.6.1.2.1.31.1.1.1.6.3` (`ifHCInOctets`) |
+| Octets sortants | `1.3.6.1.2.1.2.2.1.16.3` (`ifOutOctets`) | `1.3.6.1.2.1.31.1.1.1.10.3` (`ifHCOutOctets`) |
+
+Il suffit de changer l'OID de l'item : la formule reste la même. Ces compteurs ne sont pas lisibles en
+SNMPv1, mais ils le sont en SNMPv2c, la version utilisée ici.
+
+> [!TIP]
+> La formule suppose un lien de 1 Gbit/s. Si le port négocie 100 Mbit/s, un lien plein affiche seulement
+> 10 % et aucune alerte ne sonne. Vérifier la vitesse réelle avec `show interfaces GigabitEthernet0/1`
+> et mettre cette valeur dans la formule.
 
 ## Mes déclencheurs (partie Réseau et sécurité)
 

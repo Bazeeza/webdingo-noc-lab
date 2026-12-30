@@ -15,8 +15,12 @@ import glpi_client as glpi
 
 # Identifiants numériques dans le GLPI du laboratoire
 DEFAULT_GROUP_ID = 1003      # groupe « Admins » : notifie toute l'équipe
-ROUTER_INVENTORY_ID = 7      # équipement réseau « Routeur 1 » dans l'inventaire
 DEFAULT_ENTITY_ID = 0        # entité racine
+# Nom de l'hôte dans Zabbix -> numéro de l'équipement réseau dans l'inventaire.
+# Un hôte absent d'ici donne un ticket sans équipement lié, jamais lié au mauvais.
+INVENTORY_IDS = {"Routeur 1": 7}
+
+TASK_TODO = 1                # état « À faire » d'une tâche GLPI
 
 SEVERITY_TO_PRIORITY = {"Information": 1, "Warning": 2, "Average": 3, "High": 4, "Disaster": 5}
 
@@ -25,10 +29,10 @@ def determine_priority(severity):
     return SEVERITY_TO_PRIORITY.get(severity, 3)
 
 
-def create_tasks(token, ticket_id, priority):
+def create_tasks(token, ticket_id, priority, hostname):
     if priority >= 4:
         tasks = [
-            f"Vérifier les logs du routeur Cisco (inventaire n° {ROUTER_INVENTORY_ID}).",
+            f"Vérifier les logs du routeur Cisco ({hostname}).",
             "Confirmer le statut des interfaces Gi0/1 (WAN) et Gi0/0 (trunk).",
             "Escalader l'incident à l'équipe de direction.",
         ]
@@ -36,29 +40,39 @@ def create_tasks(token, ticket_id, priority):
         tasks = ["Analyser les tendances CPU / mémoire.", "Vérifier le taux de perte de paquets."]
     else:
         tasks = []
+    # Le ticket existe déjà : une tâche refusée est signalée, mais n'est jamais une
+    # erreur du script. Sinon, Zabbix relancerait le script et créerait un doublon.
     for content in tasks:
-        glpi.post(token, "TicketTask", {"input": {"tickets_id": ticket_id, "content": content, "tasktype": 1}})
+        try:
+            resp = glpi.post(token, "TicketTask", {"input": {
+                "tickets_id": ticket_id, "content": content, "state": TASK_TODO}})
+        except glpi.ApiError as e:
+            print(f"Tâche non créée (ticket n° {ticket_id}) : {e}")
+            continue
+        if resp.status_code != 201:
+            print(f"Tâche non créée (ticket n° {ticket_id}, statut {resp.status_code}).")
 
 
-def create_ticket(token, subject, body, severity):
+def create_ticket(token, subject, body, severity, hostname):
     priority = determine_priority(severity)
-    resp = glpi.post(token, "Ticket", {"input": {
+    ticket = {
         "name": subject,
         "content": body,
         "status": 1,            # Nouveau
         "priority": priority,
         "type": 1,              # Incident
         "entities_id": DEFAULT_ENTITY_ID,
-        "_items_id_common": ROUTER_INVENTORY_ID,
-        "itemtype": "NetworkEquipment",
-        "groups_id_assign": DEFAULT_GROUP_ID,
-    }})
+        "_groups_id_assign": DEFAULT_GROUP_ID,
+    }
+    if hostname in INVENTORY_IDS:
+        ticket["items_id"] = {"NetworkEquipment": [INVENTORY_IDS[hostname]]}
+    resp = glpi.post(token, "Ticket", {"input": ticket})
     if resp.status_code != 201:
         print(f"ÉCHEC de création du ticket (statut {resp.status_code}) : {resp.text}")
         return None
     ticket_id = resp.json().get("id")
     print(f"SUCCÈS : ticket GLPI n° {ticket_id} créé (groupe {DEFAULT_GROUP_ID}).")
-    create_tasks(token, ticket_id, priority)
+    create_tasks(token, ticket_id, priority, hostname)
     return ticket_id
 
 
@@ -75,7 +89,10 @@ def main(argv):
     if not token:
         return 1
     try:
-        return 0 if create_ticket(token, subject, body, severity) else 1
+        return 0 if create_ticket(token, subject, body, severity, hostname) else 1
+    except glpi.ApiError as e:
+        print(f"ÉCHEC de création du ticket : {e}")
+        return 1
     finally:
         glpi.close_session(token)
 

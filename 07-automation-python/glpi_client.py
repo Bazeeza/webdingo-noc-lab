@@ -7,6 +7,9 @@ if not config.VERIFY_TLS:
     import urllib3
     urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
+# Erreur réseau (délai dépassé, serveur injoignable), à intercepter dans les scripts
+ApiError = requests.RequestException
+
 
 def open_session():
     """Renvoie un jeton de session GLPI, ou None si l'authentification échoue."""

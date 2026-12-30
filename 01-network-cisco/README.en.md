@@ -87,6 +87,30 @@ How to prove it: [HSRP failover tests](tests-bascule-hsrp.en.md).
 Complete configurations: [routeur1.cfg](configs/routeur1.cfg),
 [routeur2.cfg](configs/routeur2.cfg), [switch.cfg](configs/switch.cfg).
 
+## Checking the files before pasting them
+
+Two configurations can look right separately and not work together: a virtual address copied
+wrong, or a priority drop too small to change the active router.
+[Test-HsrpPair.ps1](Test-HsrpPair.ps1) compares the files without connecting to any device:
+
+```powershell
+.\Test-HsrpPair.ps1 -RouterA .\configs\routeur1.cfg -RouterB .\configs\routeur2.cfg -SwitchConfig .\configs\switch.cfg
+```
+
+| What is checked | Why |
+|---|---|
+| Same group, same virtual address, same VLAN, same timers | Otherwise, the routers do not form a pair |
+| Different priorities, `preempt` on both sides | The active router is chosen, not left to chance |
+| Priority after the failure **below** that of the other router | With equal priorities, the backup router does not take over |
+| Same DHCP relay, internal networks accepted by NAT | Otherwise, the failover succeeds but the workstations lose service |
+| Tracked objects and access lists defined | A line can use a number that does not exist |
+| VLANs on the trunks, gateway of the switch = virtual address | The switch must survive the failover too |
+
+Each line of the result gives `Passed` and the values read, for example
+`Routeur1, object 1 down: 110 - 20 = 90, other router 100`. The CI runs this check and its
+[Pester tests](tests/Test-HsrpPair.Tests.ps1) on every push. It checks the files, not the network:
+the proof remains the [failover tests](tests-bascule-hsrp.en.md).
+
 ## SNMP (for Zabbix)
 
 The three devices send their metrics and traps to the Zabbix server (`192.168.5.100`):
@@ -109,6 +133,8 @@ The three devices send their metrics and traps to the Zabbix server (`192.168.5.
 
 - Replace password-based Telnet access (`line vty`) with SSH and a local account (`transport input ssh`, `login local`).
 - Move from SNMPv2c to **SNMPv3** (authentication and encryption).
+- Detect a failure at the provider, delay the return of Routeur1 and authenticate HSRP:
+  see [limits of the redundancy and possible improvements](ameliorations-hsrp.en.md).
 
 ---
 

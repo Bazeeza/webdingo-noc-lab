@@ -40,14 +40,19 @@ def main():
         target = f"{login}@{config.AD_DOMAIN}"
         glpi_id = USERS.get(login) or USERS.get(target)  # login simple ou UPN
         if glpi_id:
-            print(f"Utilisateur {login:<15} -> OK")
-            glpi.post(token, "UserEmail", {"input": {"users_id": glpi_id, "email": target, "is_default": 1}})
-            updated += 1
+            resp = glpi.post(token, "UserEmail", {"input": {
+                "users_id": glpi_id, "email": target, "is_default": 1}})
+            # GLPI refuse une adresse que l'utilisateur a déjà : seules les nouvelles donnent 201
+            if resp.status_code == 201:
+                print(f"Utilisateur {login:<15} -> courriel ajouté")
+                updated += 1
+            else:
+                print(f"Utilisateur {login:<15} -> déjà présent ou refusé (statut {resp.status_code})")
         else:
             print(f"Utilisateur {login:<15} -> [!] introuvable dans GLPI")
 
     glpi.close_session(token)
-    print(f"\n--- Terminé ! {updated} courriels vérifiés. ---")
+    print(f"\n--- Terminé ! {updated} courriels ajoutés. ---")
 
 
 if __name__ == "__main__":

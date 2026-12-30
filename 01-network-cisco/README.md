@@ -87,6 +87,30 @@ Procédure pour le prouver : [tests de bascule HSRP](tests-bascule-hsrp.md).
 Configurations complètes : [routeur1.cfg](configs/routeur1.cfg),
 [routeur2.cfg](configs/routeur2.cfg), [switch.cfg](configs/switch.cfg).
 
+## Vérifier les fichiers avant de les coller
+
+Deux configurations peuvent sembler bonnes séparément et ne pas fonctionner ensemble : une adresse
+virtuelle mal recopiée, ou une baisse de priorité trop petite pour changer le routeur actif.
+[Test-HsrpPair.ps1](Test-HsrpPair.ps1) compare les fichiers sans se connecter à un équipement :
+
+```powershell
+.\Test-HsrpPair.ps1 -RouterA .\configs\routeur1.cfg -RouterB .\configs\routeur2.cfg -SwitchConfig .\configs\switch.cfg
+```
+
+| Ce qui est vérifié | Pourquoi |
+|---|---|
+| Même groupe, même adresse virtuelle, même VLAN, mêmes minuteurs | Sinon, les routeurs ne forment pas une paire |
+| Priorités différentes, `preempt` des deux côtés | Le routeur actif est choisi, pas laissé au hasard |
+| Priorité après la panne **inférieure** à celle de l'autre routeur | À égalité, le routeur de secours ne prend pas la main |
+| Même relais DHCP, réseaux internes acceptés par le NAT | Sinon, la bascule réussit mais les postes n'ont plus de service |
+| Objets de suivi et listes d'accès définis | Une ligne peut utiliser un numéro qui n'existe pas |
+| VLAN sur les trunks, passerelle du switch = adresse virtuelle | Le switch doit survivre à la bascule, lui aussi |
+
+Chaque ligne du résultat donne `Passed` et les valeurs lues, par exemple
+`Routeur1, object 1 down: 110 - 20 = 90, other router 100`. La CI lance ce contrôle et ses
+[tests Pester](tests/Test-HsrpPair.Tests.ps1) à chaque push. Il vérifie les fichiers, pas le réseau :
+la preuve reste les [tests de bascule](tests-bascule-hsrp.md).
+
 ## SNMP (pour Zabbix)
 
 Les trois équipements envoient leurs métriques et leurs traps au serveur Zabbix (`192.168.5.100`) :
@@ -109,6 +133,8 @@ Les trois équipements envoient leurs métriques et leurs traps au serveur Zabbi
 
 - Remplacer l'accès Telnet par mot de passe (`line vty`) par SSH avec un compte local (`transport input ssh`, `login local`).
 - Passer de SNMPv2c à **SNMPv3** (authentification et chiffrement).
+- Détecter une panne chez le fournisseur, retarder le retour de Routeur1 et authentifier HSRP :
+  voir [limites de la redondance et améliorations possibles](ameliorations-hsrp.md).
 
 ---
 

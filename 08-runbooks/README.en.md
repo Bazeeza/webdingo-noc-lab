@@ -18,6 +18,13 @@ alerts; the technician records each step in it, then closes it with the cause fo
 | High router CPU or memory | Warning / High | [7. Overloaded router](#7-overloaded-router) |
 | Disk space < 20 % / < 10 % | Warning / High | [8. Server disk almost full](#8-server-disk-almost-full) |
 
+When the monitoring itself has a problem, no alert fires:
+
+| Symptom | Sheet |
+|---|---|
+| *High* alert visible in Zabbix, but no GLPI ticket | [9. High alert without a ticket](#9-high-alert-without-a-ticket) |
+| No recent data any more, on every device | [10. Zabbix no longer collects data](#10-zabbix-no-longer-collects-data) |
+
 > [!NOTE]
 > **Key points**
 >
@@ -236,6 +243,56 @@ sudo journalctl --disk-usage
 4. If space is still missing: extend the virtual disk.
 
 **Escalate**: to the system team if the growth continues despite the cleanup.
+
+## 9. High alert without a ticket
+
+**What it means**: Zabbix saw the failure, but the chain Zabbix, Python script, GLPI is broken.
+**Expected impact**: none for the users, but the team is not warned by e-mail.
+
+**Check**
+
+1. In Zabbix, open the problem and look at the state of its action: sent, failed or missing.
+2. Run the script by hand, on the machine that executes it, with the `.env` file loaded:
+
+```
+python3 glpi_automation.py "Routeur 1" "Test de la chaîne" "0" "High"
+```
+
+- No action: the condition of the action or the user of the media does not match.
+- Failed action: read the message, then the [troubleshooting table](../07-automation-python/README.en.md#troubleshooting).
+
+**Act**
+
+1. Create the ticket by hand first: the outage comes before the repair of the tool.
+2. Fix the cause, run the test again, then close the test ticket.
+3. Look for the other *High* alerts that arrived during the interruption: they have no ticket either.
+
+**Escalate**: to the person in charge of GLPI if its API refuses valid tokens.
+
+## 10. Zabbix no longer collects data
+
+**What it means**: the monitoring is blind. No alert no longer means that everything is fine.
+**Expected impact**: none right away, but the next outage will be reported by the users.
+
+**Check**
+
+```
+zabbix_server -R ha_status
+sudo systemctl status zabbix-server
+sudo journalctl -u zabbix-server --since "1 hour ago"
+```
+
+- No *active* node: look at the database first, which both nodes share.
+- One *active* node, but only the Cisco devices have no data: check SNMP and the
+  [access list of the devices](../05-monitoring-zabbix/README.en.md#checking-the-high-availability).
+
+**Act**
+
+1. Disk full on a database server: see sheet 8.
+2. Restart `zabbix-server` on **one** node at a time, and wait until it appears again in `ha_status`.
+3. During the interruption, check the Internet link and HSRP by hand (sheet 1).
+
+**Escalate**: to the system team if the database does not answer.
 
 ---
 

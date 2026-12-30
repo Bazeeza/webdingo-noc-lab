@@ -56,6 +56,30 @@ Linux servers are monitored by the Zabbix agent, Cisco devices by SNMP:
 ![Zabbix agents](images/zabbix-agents-serveurs.png)
 ![Devices monitored with SNMP](images/zabbix-hotes-snmp.png)
 
+### Checking the high availability
+
+On one of the two nodes:
+
+```bash
+zabbix_server -R ha_status
+```
+
+The command displays the nodes and their state: only one must be *active*, the other *standby*. When the active
+node stops answering, the other one takes over after the failover delay: one minute by default, adjustable
+from 10 seconds to 15 minutes. The web interface finds the active node on its own, by reading the database.
+
+> [!IMPORTANT]
+> The high availability of Zabbix **does not provide a virtual address**. An SNMP request can therefore leave
+> with the address of the node (`192.168.5.21` or `.22`), while access list 10 of the Cisco devices
+> only accepts `192.168.5.100`. If the SNMP metrics stop after adding this list, there are two solutions:
+>
+> - make the requests leave from the shared address: `SourceIP=192.168.5.100` in `zabbix_server.conf`,
+>   on both nodes, if the active node really holds this address;
+> - or accept both nodes in the access list: `access-list 10 permit host 192.168.5.21`, then `.22`.
+
+Sources: [high availability](https://www.zabbix.com/documentation/current/en/manual/concepts/server/ha) and
+[server parameters](https://www.zabbix.com/documentation/current/en/manual/appendix/config/zabbix_server) in the Zabbix documentation.
+
 ## Template and hosts
 
 Every network metric is grouped in one template, `Webdingotemplate`, linked to the
@@ -103,6 +127,37 @@ is used to calculate a percentage, more meaningful to an administrator than byte
 (bytes received in one minute, converted to bits, divided by the capacity of the 1 Gbit/s link over 60 seconds)
 
 ![Calculated item](images/zabbix-item-bande-passante-calculee.png)
+
+### A limit to know: the 32-bit counter
+
+The OID used (`ifInOctets`) is a 32-bit counter: after 4,294,967,296 bytes, it starts again at zero.
+The calculation shows why this is a problem on a fast link:
+
+| Real speed | Time for a full turn of the counter | With one reading per minute |
+|---|---|---|
+| 100 Mbit/s | about 344 s | Correct measurement, except in the minute when the counter restarts at zero |
+| 573 Mbit/s | 60 s | Limit: one turn between two readings |
+| 1 Gbit/s | about 34 s | Wrong measurement: at least one turn is lost |
+
+573 Mbit/s is 57 % of a 1 Gbit/s link: the 60 % and 85 % thresholds therefore fall in the zone where
+the measurement is no longer reliable. During the lab test, the traffic stayed below 100 Mbit/s
+(see the [Grafana dashboard](../06-dashboards-grafana/README.en.md#my-dashboard)), so in the correct zone.
+
+[RFC 2863](https://www.rfc-editor.org/rfc/rfc2863) requires **64-bit** byte counters for every
+interface faster than 20 Mbit/s:
+
+| Measurement | 32-bit counter | 64-bit counter |
+|---|---|---|
+| Inbound bytes | `1.3.6.1.2.1.2.2.1.10.3` (`ifInOctets`) | `1.3.6.1.2.1.31.1.1.1.6.3` (`ifHCInOctets`) |
+| Outbound bytes | `1.3.6.1.2.1.2.2.1.16.3` (`ifOutOctets`) | `1.3.6.1.2.1.31.1.1.1.10.3` (`ifHCOutOctets`) |
+
+Changing the OID of the item is enough: the formula stays the same. These counters cannot be read with
+SNMPv1, but they can with SNMPv2c, the version used here.
+
+> [!TIP]
+> The formula assumes a 1 Gbit/s link. If the port negotiates 100 Mbit/s, a full link only shows
+> 10 % and no alert fires. Check the real speed with `show interfaces GigabitEthernet0/1`
+> and put that value in the formula.
 
 ## My triggers (network and security part)
 

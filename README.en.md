@@ -94,6 +94,7 @@ flowchart TB
 | [7. Automation](07-automation-python/README.en.md) | Zabbix to GLPI to Zimbra, Python scripts |
 | [8. Incident runbooks](08-runbooks/README.en.md) | What to do when an alert fires: check, act, escalate |
 | [HSRP failover tests](01-network-cisco/tests-bascule-hsrp.en.md) | Proving redundancy: link down, router powered off |
+| [HSRP limits and improvements](01-network-cisco/ameliorations-hsrp.en.md) | What the redundancy does not see: IP SLA, delay on return, authentication |
 
 ## Alert pipeline
 
@@ -116,6 +117,9 @@ flowchart LR
 webdingo-noc-lab/
 ├── 01-network-cisco/          HSRP routers, switch, VLANs, NAT, SNMP
 │   ├── configs/               routeur1.cfg, routeur2.cfg, switch.cfg
+│   ├── tests/                 Pester tests of Test-HsrpPair.ps1
+│   ├── Test-HsrpPair.ps1      compares the three configurations before pasting them
+│   ├── ameliorations-hsrp.md  limits of the redundancy and possible improvements
 │   └── tests-bascule-hsrp.md  HSRP failover tests: link down, router powered off
 ├── 02-identity-ad/            Active Directory, DNS, DHCP  (images/)
 ├── 03-mail-zimbra/            email, automatic account provisioning  (configs/, images/)
@@ -123,8 +127,9 @@ webdingo-noc-lab/
 ├── 05-monitoring-zabbix/      high availability, metrics, thresholds, triggers  (images/)
 ├── 06-dashboards-grafana/     dashboards  (images/)
 ├── 07-automation-python/      Zabbix -> GLPI scripts and AD synchronization
+│   └── tests/                 tests of the scripts, with simulated GLPI and AD
 ├── 08-runbooks/               incident procedures for each alert
-├── .github/                   CI: Python compilation, secret detection, Markdown links
+├── .github/                   CI: Python and Pester tests, secret detection, Markdown links
 ├── .env.example               variables to fill in for the scripts (the real .env is never published)
 ├── CHANGELOG.md               changelog (French version)
 ├── CHANGELOG.en.md            changelog (English version)
