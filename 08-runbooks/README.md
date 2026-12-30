@@ -18,6 +18,13 @@ alertes *High* ; le technicien y note chaque étape, puis le ferme avec la cause
 | CPU ou mémoire du routeur élevés | Warning / High | [7. Routeur surchargé](#7-routeur-surchargé) |
 | Espace disque < 20 % / < 10 % | Warning / High | [8. Disque d'un serveur presque plein](#8-disque-dun-serveur-presque-plein) |
 
+Quand c'est la supervision elle-même qui a un problème, aucune alerte ne sonne :
+
+| Symptôme | Fiche |
+|---|---|
+| Alerte *High* visible dans Zabbix, mais aucun ticket GLPI | [9. Alerte High sans ticket](#9-alerte-high-sans-ticket) |
+| Plus aucune donnée récente, sur tous les équipements | [10. Zabbix ne collecte plus](#10-zabbix-ne-collecte-plus) |
+
 > [!NOTE]
 > **Points clés**
 >
@@ -236,6 +243,56 @@ sudo journalctl --disk-usage
 4. Si l'espace manque encore : agrandir le disque virtuel.
 
 **Escalader** : à l'équipe système si la croissance continue malgré le nettoyage.
+
+## 9. Alerte High sans ticket
+
+**Ce que ça veut dire** : Zabbix a vu la panne, mais la chaîne Zabbix, script Python, GLPI est coupée.
+**Impact attendu** : aucun pour les utilisateurs, mais l'équipe n'est pas prévenue par courriel.
+
+**Vérifier**
+
+1. Dans Zabbix, ouvrir le problème et regarder l'état de son action : envoyée, en échec ou absente.
+2. Lancer le script à la main, sur la machine qui l'exécute, avec le fichier `.env` chargé :
+
+```
+python3 glpi_automation.py "Routeur 1" "Test de la chaîne" "0" "High"
+```
+
+- Aucune action : la condition de l'action ou l'utilisateur du média ne correspond pas.
+- Action en échec : lire le message, puis le [tableau de dépannage](../07-automation-python/README.md#dépannage).
+
+**Agir**
+
+1. Créer d'abord le ticket à la main : la panne passe avant la réparation de l'outil.
+2. Corriger la cause, relancer le test, puis fermer le ticket de test.
+3. Chercher les autres alertes *High* arrivées pendant la coupure : elles n'ont pas de ticket non plus.
+
+**Escalader** : au responsable de GLPI si son API refuse des jetons valides.
+
+## 10. Zabbix ne collecte plus
+
+**Ce que ça veut dire** : la supervision est aveugle. Une absence d'alerte ne veut plus dire que tout va bien.
+**Impact attendu** : aucun tout de suite, mais la prochaine panne sera signalée par les utilisateurs.
+
+**Vérifier**
+
+```
+zabbix_server -R ha_status
+sudo systemctl status zabbix-server
+sudo journalctl -u zabbix-server --since "1 hour ago"
+```
+
+- Aucun nœud *active* : regarder d'abord la base de données, que les deux nœuds partagent.
+- Un nœud *active*, mais seuls les équipements Cisco sont sans données : vérifier SNMP et la
+  [liste d'accès des équipements](../05-monitoring-zabbix/README.md#vérifier-la-haute-disponibilité).
+
+**Agir**
+
+1. Disque plein sur un serveur de base de données : voir la fiche 8.
+2. Redémarrer `zabbix-server` sur **un seul** nœud à la fois, et attendre qu'il réapparaisse dans `ha_status`.
+3. Pendant la coupure, vérifier à la main le lien Internet et HSRP (fiche 1).
+
+**Escalader** : à l'équipe système si la base de données ne répond pas.
 
 ---
 
