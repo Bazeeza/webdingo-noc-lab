@@ -70,6 +70,56 @@ set -a; . ../.env; set +a
 python3 glpi_automation.py "Routeur 1" "Saturation du lien entrant" "92" "High"
 ```
 
+## Lancer le script depuis Zabbix
+
+Procédure générale, d'après la [documentation de Zabbix](https://www.zabbix.com/documentation/current/en/manual/config/notifications/media/script),
+quand le script est installé sur le serveur Zabbix. Zabbix ne transmet **aucune variable d'environnement** aux
+scripts d'alerte : lancé directement, `glpi_automation.py` s'arrête avec « Variable d'environnement
+manquante ». Un petit script intermédiaire charge donc le fichier `.env` :
+
+```sh
+#!/bin/sh
+# glpi_ticket.sh, dans le dossier indiqué par AlertScriptsPath (zabbix_server.conf)
+set -a
+. /opt/webdingo/.env
+set +a
+exec /opt/webdingo/07-automation-python/.venv/bin/python \
+  /opt/webdingo/07-automation-python/glpi_automation.py "$@"
+```
+
+1. Rendre le script exécutable, et `.env` lisible seulement par root et le groupe `zabbix` (`chmod 640`).
+2. Créer un type de média *Script* nommé `glpi_ticket.sh`, avec ces quatre paramètres, **dans cet ordre** :
+
+   | Paramètre | Contenu |
+   |---|---|
+   | `{HOST.NAME}` | Nom visible de l'hôte, le même que dans `INVENTORY_IDS` |
+   | `{EVENT.NAME}` | Nom du problème |
+   | `{ITEM.VALUE}` | Valeur au moment de l'alerte |
+   | `{EVENT.SEVERITY}` | Nom de la sévérité |
+
+3. L'associer à un utilisateur Zabbix, puis à une action limitée aux sévérités *High* et *Disaster*.
+4. En haute disponibilité, installer les mêmes fichiers sur les **deux** nœuds : c'est le nœud actif qui lance le script.
+
+Un code de retour différent de 0 veut dire « échec » pour Zabbix, qui réessaie. Le script renvoie donc 1
+seulement si le ticket n'a pas été créé.
+
+## Dépannage
+
+| Message ou symptôme | Cause probable | Quoi faire |
+|---|---|---|
+| `Variable d'environnement manquante : …` | `.env` non chargé ou incomplet | Charger `.env` avant le script (voir plus haut) |
+| `Erreur de connexion au serveur GLPI` | Serveur arrêté, mauvaise adresse ou pare-feu | Tester `GLPI_URL` depuis la machine qui lance le script |
+| `Erreur d'authentification GLPI (statut 400)` ou `401` | Jeton faux ou API désactivée | Vérifier les deux jetons et l'API dans la configuration de GLPI |
+| `ÉCHEC de création du ticket` | Droits du compte de l'API | Lire le message de GLPI affiché après le statut |
+| Ticket créé, mais priorité 3 | Nom de sévérité inconnu du script (noms modifiés dans Zabbix), ou droit manquant dans GLPI | Comparer avec `SEVERITY_TO_PRIORITY`, puis vérifier le droit de changer la priorité |
+| Ticket créé sans équipement | Hôte absent de `INVENTORY_IDS`, ou numéro inexistant | Ajouter le nom exact de l'hôte Zabbix et le numéro de l'équipement dans GLPI |
+| Deux tickets pour la même alerte | GLPI a créé le ticket, mais sa réponse n'est pas arrivée avant 15 secondes | Chercher pourquoi GLPI est lent, fermer le doublon |
+| `ERREUR AD` avec un mot de passe juste | `\` ou `$` retiré par le shell | Mettre la valeur entre guillemets simples dans `.env` |
+
+> [!WARNING]
+> Les scripts AD ouvrent une session LDAP simple sur le port 389 : le mot de passe du compte de service
+> circule **en clair** sur le réseau. Hors d'un laboratoire, utiliser LDAPS (port 636) avec un certificat vérifié.
+
 ## Améliorations apportées au code du rendu
 
 - **Aucun secret dans le code** : les jetons GLPI et le compte AD étaient écrits en clair dans
