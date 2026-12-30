@@ -109,6 +109,8 @@ The three devices send their metrics and traps to the Zabbix server (`192.168.5.
 
 - Replace password-based Telnet access (`line vty`) with SSH and a local account (`transport input ssh`, `login local`).
 - Move from SNMPv2c to **SNMPv3** (authentication and encryption).
+- Detect a failure at the provider, delay the return of Routeur1 and authenticate HSRP:
+  see [limits of the redundancy and possible improvements](ameliorations-hsrp.en.md).
 
 ---
 

@@ -109,6 +109,8 @@ Les trois équipements envoient leurs métriques et leurs traps au serveur Zabbi
 
 - Remplacer l'accès Telnet par mot de passe (`line vty`) par SSH avec un compte local (`transport input ssh`, `login local`).
 - Passer de SNMPv2c à **SNMPv3** (authentification et chiffrement).
+- Détecter une panne chez le fournisseur, retarder le retour de Routeur1 et authentifier HSRP :
+  voir [limites de la redondance et améliorations possibles](ameliorations-hsrp.md).
 
 ---
 
