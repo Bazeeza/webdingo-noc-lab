@@ -14,6 +14,7 @@ import config
 import glpi_client as glpi
 
 GROUPS_CACHE = {}
+USERS_CACHE = {}
 
 
 def load_existing_groups(token):
@@ -24,6 +25,14 @@ def load_existing_groups(token):
     print(f" [INFO] {len(GROUPS_CACHE)} groupes existants chargés en cache.")
 
 
+def load_existing_users(token):
+    resp = glpi.get(token, "User?range=0-5000")
+    if resp.status_code in (200, 206):
+        for user in resp.json():
+            USERS_CACHE[user["name"]] = user["id"]
+    print(f" [INFO] {len(USERS_CACHE)} utilisateurs existants chargés en cache.")
+
+
 def get_group_id(token, group_name):
     if group_name in GROUPS_CACHE:
         return GROUPS_CACHE[group_name]
@@ -32,28 +41,37 @@ def get_group_id(token, group_name):
     if resp.status_code == 201:
         GROUPS_CACHE[group_name] = resp.json()["id"]
         return GROUPS_CACHE[group_name]
+    print(f"   [!] Groupe '{group_name}' refusé par GLPI (statut {resp.status_code}).")
     return None
 
 
-def get_or_create_user(token, user):
-    search = ("search/User?criteria[0][field]=1&criteria[0][searchtype]=equals"
-              f"&criteria[0][value]={user['name']}")
-    resp = glpi.get(token, search)
-    if resp.status_code == 200 and resp.json().get("totalcount", 0) > 0:
-        return resp.json()["data"][0]["1"]
+def build_email(firstname, lastname):
+    """Courriel prenom.nom@domaine, sans accents ni espaces (nom@domaine sans prénom)."""
+    parts = [unidecode(part.lower().replace(" ", "")) for part in (firstname, lastname)]
+    return f"{'.'.join(part for part in parts if part)}@{config.AD_DOMAIN}"
 
-    print(f"   + Création utilisateur : {user['name']}")
+
+def get_or_create_user(token, user):
+    """Renvoie le numéro GLPI de l'utilisateur, ou None si GLPI refuse la création."""
+    login = user["name"]
+    existing = USERS_CACHE.get(login) or USERS_CACHE.get(f"{login}@{config.AD_DOMAIN}")  # login simple ou UPN
+    if existing:
+        return existing
+
+    print(f"   + Création utilisateur : {login}")
     resp = glpi.post(token, "User", {"input": {
-        "name": user["name"],
+        "name": login,
         "realname": user["lastname"],
         "firstname": user["firstname"],
         "is_active": 1,
     }})
     if resp.status_code != 201:
+        print(f"   [!] Utilisateur {login} refusé par GLPI (statut {resp.status_code}).")
         return None
-    user_id = resp.json()["id"]
-    glpi.post(token, "UserEmail", {"input": {"users_id": user_id, "email": user["email"], "is_default": 1}})
-    return user_id
+    USERS_CACHE[login] = resp.json()["id"]
+    glpi.post(token, "UserEmail", {"input": {
+        "users_id": USERS_CACHE[login], "email": user["email"], "is_default": 1}})
+    return USERS_CACHE[login]
 
 
 def main():
@@ -70,21 +88,18 @@ def main():
     if not token:
         return
     load_existing_groups(token)
+    load_existing_users(token)
 
     conn.search(config.AD_BASE_DN, "(&(objectClass=user)(objectCategory=person)(sn=*))",
                 attributes=["sAMAccountName", "sn", "givenName", "distinguishedName"])
     count = 0
+    linked = 0
     for entry in conn.entries:
         login = str(entry.sAMAccountName)
         if login.endswith("$") or login in config.SKIP_ACCOUNTS:
             continue
         lastname = str(entry.sn)
         firstname = str(entry.givenName) if entry.givenName else ""
-
-        # Courriel au format prenom.nom@domaine, sans accents ni espaces
-        first = unidecode(firstname.lower().replace(" ", ""))
-        last = unidecode(lastname.lower().replace(" ", ""))
-        email = f"{first}.{last}@{config.AD_DOMAIN}"
 
         group_name = "Utilisateurs AD"
         match = re.search(r"OU=([^,]+)", str(entry.distinguishedName))
@@ -94,14 +109,17 @@ def main():
                 continue
 
         group_id = get_group_id(token, group_name)
-        user_id = get_or_create_user(token, {"name": login, "lastname": lastname,
-                                             "firstname": firstname, "email": email})
+        user_id = get_or_create_user(token, {"name": login, "lastname": lastname, "firstname": firstname,
+                                             "email": build_email(firstname, lastname)})
         if user_id and group_id:
-            glpi.post(token, "Group_User", {"input": {"users_id": user_id, "groups_id": group_id}})
             count += 1
+            # GLPI refuse une liaison qui existe déjà : seules les nouvelles donnent 201
+            resp = glpi.post(token, "Group_User", {"input": {"users_id": user_id, "groups_id": group_id}})
+            if resp.status_code == 201:
+                linked += 1
 
     glpi.close_session(token)
-    print(f"\n--- Terminé ! {count} utilisateurs traités. ---")
+    print(f"\n--- Terminé ! {count} utilisateurs traités, {linked} nouvelles liaisons à un groupe. ---")
 
 
 if __name__ == "__main__":
