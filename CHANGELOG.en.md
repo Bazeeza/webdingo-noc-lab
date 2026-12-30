@@ -11,7 +11,7 @@
 - Automation: a host other than Routeur 1 is no longer linked to the device of Routeur 1.
 - Automation: existing GLPI users linked by their number, valid address without a first name, messages true to the GLPI replies.
 - Automation: 13 tests with simulated GLPI and Active Directory, run in CI; Zabbix procedure and troubleshooting.
-- `.env.example`: AD account in quotes, to keep the backslash.
+- Automation: AD account to put in single quotes in `.env`, to keep the backslash.
 - Monitoring: limit of the 32-bit counters, check of the high availability and effect of the SNMP access list.
 - Runbooks: sheets 9 (*High* alert without a ticket) and 10 (Zabbix no longer collects data).
 - CI: secret detection also refuses e-mail addresses outside the fictional lab domain (except the public contact) and mesh VPN addresses (`100.64/10`).

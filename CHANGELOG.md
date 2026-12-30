@@ -11,7 +11,7 @@
 - Automatisation : un hôte autre que Routeur 1 n'est plus lié à l'équipement de Routeur 1.
 - Automatisation : utilisateurs GLPI existants liés par leur numéro, adresse valide sans prénom, messages fidèles aux réponses de GLPI.
 - Automatisation : 13 tests avec GLPI et l'Active Directory simulés, lancés en CI ; procédure Zabbix et dépannage.
-- `.env.example` : compte AD entre guillemets, pour garder la barre oblique inverse.
+- Automatisation : compte AD à mettre entre guillemets simples dans `.env`, pour garder la barre oblique inverse.
 - Supervision : limite des compteurs de 32 bits, contrôle de la haute disponibilité et effet de la liste d'accès SNMP.
 - Runbooks : fiches 9 (alerte *High* sans ticket) et 10 (Zabbix ne collecte plus).
 - CI : la détection de secrets refuse aussi les adresses courriel hors du domaine fictif du laboratoire (sauf le contact public) et les adresses de VPN maillé (`100.64/10`).

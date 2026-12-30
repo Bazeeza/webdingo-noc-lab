@@ -73,6 +73,11 @@ python3 glpi_automation.py "Routeur 1" "Saturation du lien entrant" "92" "High"
 
 The comment in the `cp` line means: then fill in the tokens and the service account.
 
+> [!IMPORTANT]
+> In `.env`, put the AD account in single quotes: `AD_USER='webdingo\svc-glpi'`. Without them, the
+> shell removes the backslash and the account becomes `webdingosvc-glpi`. Same rule for a password
+> that contains `$`, `#`, `\` or a space.
+
 ## Running the script from Zabbix
 
 General procedure, based on the [Zabbix documentation](https://www.zabbix.com/documentation/current/en/manual/config/notifications/media/script),

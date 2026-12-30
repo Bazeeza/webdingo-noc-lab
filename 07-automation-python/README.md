@@ -70,6 +70,11 @@ set -a; . ../.env; set +a
 python3 glpi_automation.py "Routeur 1" "Saturation du lien entrant" "92" "High"
 ```
 
+> [!IMPORTANT]
+> Dans `.env`, mettre le compte AD entre guillemets simples : `AD_USER='webdingo\svc-glpi'`. Sans eux, le
+> shell retire la barre oblique inverse et le compte devient `webdingosvc-glpi`. Même règle pour un mot de
+> passe qui contient `$`, `#`, `\` ou une espace.
+
 ## Lancer le script depuis Zabbix
 
 Procédure générale, d'après la [documentation de Zabbix](https://www.zabbix.com/documentation/current/en/manual/config/notifications/media/script),
