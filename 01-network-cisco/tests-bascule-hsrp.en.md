@@ -71,6 +71,12 @@ Routeur1(config-if)# no shutdown
 **Expected**: the tracking object goes back to *Up*, Routeur1 gets priority 110 back and takes
 the *Active* role again on its own thanks to `preempt`. The Zabbix alert closes automatically.
 
+> [!TIP]
+> If the ping loses more packets than expected at this point, compare the time when Routeur1 becomes
+> *Active* again with the time when Gi0/1 receives its address (`show dhcp lease`). `line-protocol` goes
+> back to *Up* before DHCP: Routeur1 can therefore take the role back a few seconds too early. Solution:
+> [track Internet access, with a delay on return](ameliorations-hsrp.en.md#tracking-internet-access-with-ip-sla).
+
 ## Test 4: complete failure of the primary router
 
 Unplug the power of Routeur1.
@@ -130,6 +136,12 @@ standby 2 timers msec 250 msec 750
 
 Failover after a complete failure then drops below one second, at the cost of a little more
 control traffic.
+
+> [!NOTE]
+> The [Cisco HSRP guide (IOS XE 16.11)](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipapp_fhrp/configuration/xe-16-11/fhp-xe-16-11-book/fhp-hsrp.html)
+> recommends at least 250 ms for *hello* and **800 ms** for *hold*. With these values
+> (`msec 250 msec 800`), the failover stays below one second with a little more margin. If one router
+> uses milliseconds, the other must use them too.
 
 ---
 

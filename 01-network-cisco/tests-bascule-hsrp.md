@@ -71,6 +71,12 @@ Routeur1(config-if)# no shutdown
 **Attendu** : le suivi repasse à *Up*, Routeur1 retrouve la priorité 110 et reprend le rôle
 *Active* tout seul grâce à `preempt`. L'alerte Zabbix se ferme automatiquement.
 
+> [!TIP]
+> Si le ping perd plus de paquets que prévu à ce moment, comparer l'heure où Routeur1 redevient
+> *Active* et celle où Gi0/1 reçoit son adresse (`show dhcp lease`). `line-protocol` repasse à *Up*
+> avant le DHCP : Routeur1 peut donc reprendre le rôle quelques secondes trop tôt. Solution :
+> [suivre l'accès à Internet, avec un délai au retour](ameliorations-hsrp.md#suivre-laccès-à-internet-avec-ip-sla).
+
 ## Test 4 : panne complète du routeur principal
 
 Débrancher l'alimentation de Routeur1.
@@ -130,6 +136,12 @@ standby 2 timers msec 250 msec 750
 
 La bascule après une panne complète passe alors sous la seconde, au prix d'un peu plus de
 trafic de contrôle.
+
+> [!NOTE]
+> Le [guide HSRP de Cisco (IOS XE 16.11)](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipapp_fhrp/configuration/xe-16-11/fhp-xe-16-11-book/fhp-hsrp.html)
+> recommande au moins 250 ms pour *hello* et **800 ms** pour *hold*. Avec ces valeurs
+> (`msec 250 msec 800`), la bascule reste sous la seconde avec un peu plus de marge. Si un routeur
+> utilise des millisecondes, l'autre doit aussi en utiliser.
 
 ---
 
