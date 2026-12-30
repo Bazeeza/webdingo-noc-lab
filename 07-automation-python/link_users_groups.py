@@ -38,6 +38,8 @@ def main():
                 attributes=["sAMAccountName", "distinguishedName"])
     for entry in conn.entries:
         login = str(entry.sAMAccountName)
+        if login.endswith("$") or login in config.SKIP_ACCOUNTS:
+            continue
         match = re.search(r"OU=([^,]+)", str(entry.distinguishedName))
         group_name = match.group(1) if match else None
         if not group_name or group_name in config.SKIP_OUS:
@@ -45,8 +47,10 @@ def main():
 
         uid, gid = USERS.get(login), GROUPS.get(group_name)
         if uid and gid:
-            print(f"Liaison {login} -> {group_name}")
-            glpi.post(token, "Group_User", {"input": {"users_id": uid, "groups_id": gid}})
+            resp = glpi.post(token, "Group_User", {"input": {"users_id": uid, "groups_id": gid}})
+            # GLPI refuse une liaison qui existe déjà : ce n'est pas une panne
+            result = "créée" if resp.status_code == 201 else f"déjà présente ou refusée (statut {resp.status_code})"
+            print(f"Liaison {login} -> {group_name} : {result}")
 
     glpi.close_session(token)
 
