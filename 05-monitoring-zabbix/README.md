@@ -104,6 +104,37 @@ sert à calculer un pourcentage, plus parlant pour un administrateur que des oct
 
 ![Item calculé](images/zabbix-item-bande-passante-calculee.png)
 
+### Limite à connaître : le compteur de 32 bits
+
+L'OID utilisé (`ifInOctets`) est un compteur de 32 bits : après 4 294 967 296 octets, il repart à zéro.
+Le calcul montre pourquoi c'est un problème sur un lien rapide :
+
+| Vitesse réelle | Temps pour un tour complet du compteur | Avec une lecture par minute |
+|---|---|---|
+| 100 Mbit/s | environ 344 s | Mesure juste, sauf la minute où le compteur repart à zéro |
+| 573 Mbit/s | 60 s | Limite : un tour entre deux lectures |
+| 1 Gbit/s | environ 34 s | Mesure fausse : au moins un tour est perdu |
+
+573 Mbit/s représentent 57 % d'un lien de 1 Gbit/s : les seuils de 60 % et 85 % tombent donc dans la
+zone où la mesure n'est plus fiable. Pendant le test du laboratoire, le trafic est resté sous 100 Mbit/s
+(voir le [tableau de bord Grafana](../06-dashboards-grafana/README.md#mon-tableau-de-bord)), donc dans la zone juste.
+
+La [RFC 2863](https://www.rfc-editor.org/rfc/rfc2863) demande des compteurs d'octets de **64 bits** pour
+toute interface plus rapide que 20 Mbit/s :
+
+| Mesure | Compteur 32 bits | Compteur 64 bits |
+|---|---|---|
+| Octets entrants | `1.3.6.1.2.1.2.2.1.10.3` (`ifInOctets`) | `1.3.6.1.2.1.31.1.1.1.6.3` (`ifHCInOctets`) |
+| Octets sortants | `1.3.6.1.2.1.2.2.1.16.3` (`ifOutOctets`) | `1.3.6.1.2.1.31.1.1.1.10.3` (`ifHCOutOctets`) |
+
+Il suffit de changer l'OID de l'item : la formule reste la même. Ces compteurs ne sont pas lisibles en
+SNMPv1, mais ils le sont en SNMPv2c, la version utilisée ici.
+
+> [!TIP]
+> La formule suppose un lien de 1 Gbit/s. Si le port négocie 100 Mbit/s, un lien plein affiche seulement
+> 10 % et aucune alerte ne sonne. Vérifier la vitesse réelle avec `show interfaces GigabitEthernet0/1`
+> et mettre cette valeur dans la formule.
+
 ## Mes déclencheurs (partie Réseau et sécurité)
 
 | Déclencheur | Sévérité | Expression |
