@@ -15,6 +15,9 @@ jobs:
           persist-credentials: false
       - name: Python compiles, no secret committed, no broken link
         run: python3 -I .github/scripts/check_repo.py
+      # GLPI and Active Directory are simulated: no server, no package to install
+      - name: Test the automation scripts
+        run: python3 -m unittest discover -s 07-automation-python/tests -v
 
   hsrp-pair:
     # The two router configurations and the switch must agree with each other:
