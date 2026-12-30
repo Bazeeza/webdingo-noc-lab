@@ -16,6 +16,41 @@ jobs:
       - name: Python compiles, no secret committed, no broken link
         run: python3 -I .github/scripts/check_repo.py
 
+  hsrp-pair:
+    # The two router configurations and the switch must agree with each other:
+    # virtual addresses, priorities, tracked objects, NAT and trunks.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            shell: pwsh
+          - os: windows-latest
+            shell: powershell
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Pester 5
+        run: |
+          # Windows PowerShell 5.1 ships Pester 3.4, which cannot run Pester 5 tests
+          if (-not (Get-Module -ListAvailable -Name Pester | Where-Object { $_.Version -ge [version]'5.5.0' })) {
+              Install-Module -Name Pester -MinimumVersion 5.5.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          }
+      - name: Test the checker, and the lab configurations with it
+        run: |
+          Import-Module Pester -MinimumVersion 5.5.0
+          $config = New-PesterConfiguration
+          $config.Run.Path = './01-network-cisco/tests'
+          $config.Run.Exit = $true
+          $config.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $config
+
   language-pairs:
     # Every French document has its English twin (X.en.md), both show the
     # language buttons and link to each other, and every relative link, HTML
